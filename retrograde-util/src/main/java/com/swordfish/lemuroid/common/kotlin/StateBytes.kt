@@ -3,12 +3,14 @@ package com.swordfish.lemuroid.common.kotlin
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.io.PushbackInputStream
 
 /** Fixed Libretro GBAX v1 envelope; keep in sync with GBAX_RETRO_MAX in libretro.c. */
 object StateBytes {
     const val GBAX_CAPACITY = 4 + 164 + 0x61000 + 1024 * (65536 + 4)
     private val magic = "GBAXST01".toByteArray(Charsets.US_ASCII)
+    private val compactMagic = "NEBSTATE".toByteArray(Charsets.US_ASCII)
 
     private fun readFully(input: InputStream, data: ByteArray, start: Int, end: Int) {
         var offset = start
@@ -38,6 +40,16 @@ object StateBytes {
         }
     }
 
+    /** Disk v2: explicit compact marker, original sparse payload, no zero padding.
+     * Libretro still receives the full-size v1 envelope on restore. */
+    fun write(output: OutputStream, state: ByteArray) {
+        validate(state)
+        if (isGbax(state)) {
+            output.write(compactMagic)
+            output.write(state, 0, 4 + payloadLength(state).toInt())
+        } else output.write(state)
+    }
+
     /** A single full-size allocation for GBAX instead of an expanding BAOS plus its copy. */
     fun read(input: InputStream): ByteArray {
         val stream = PushbackInputStream(input, 12)
@@ -47,6 +59,19 @@ object StateBytes {
             val b = stream.read()
             if (b < 0) break
             prefix[count++] = b.toByte()
+        }
+        if (count == prefix.size && compactMagic.indices.all { prefix[it] == compactMagic[it] }) {
+            stream.unread(prefix, compactMagic.size, count - compactMagic.size)
+            val header = ByteArray(12)
+            readFully(stream, header, 0, header.size)
+            if (!isGbax(header)) throw IOException("Invalid compact state header")
+            val length = payloadLength(header)
+            if (length !in (164L + 0x61000)..(GBAX_CAPACITY - 4L)) throw IOException("Invalid compact payload length")
+            val state = ByteArray(GBAX_CAPACITY)
+            header.copyInto(state)
+            readFully(stream, state, header.size, 4 + length.toInt())
+            if (stream.read() != -1) throw IOException("Unexpected compact state data")
+            return state
         }
         if (count == prefix.size && isGbax(prefix)) {
             val length = payloadLength(prefix)

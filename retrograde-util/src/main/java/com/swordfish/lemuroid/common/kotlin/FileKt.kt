@@ -69,16 +69,16 @@ fun ZipInputStream.extractEntryToFile(
 ) {
     this.use { inputStream ->
         while (true) {
-            val entry = inputStream.nextEntry
-            if (entry.name == entryName) break
+            val entry = inputStream.nextEntry ?: throw java.io.IOException("ZIP entry not found")
+            if (!entry.isDirectory && entry.name == entryName) break
         }
         inputStream.writeToFile(gameFile)
     }
 }
 
-fun File.isZipped() = extension == "zip"
+fun File.isZipped() = extension.equals("zip", ignoreCase = true)
 
-fun DocumentFile.isZipped() = type == "application/zip"
+fun DocumentFile.isZipped() = name?.endsWith(".zip", ignoreCase = true) == true || type == "application/zip" || type == "application/x-zip-compressed"
 
 /** Returns the uncompressed input stream if gzip compressed. */
 private fun InputStream.uncompressedInputStream(): InputStream {
@@ -145,7 +145,11 @@ fun File.writeTextAtomic(text: String) {
 }
 
 /** Write bytes to file using GZIP compression via AtomicFile. */
-fun File.writeBytesCompressedAtomic(array: ByteArray) {
+fun File.writeBytesCompressedAtomic(array: ByteArray) = writeCompressedAtomic { it.write(array) }
+
+fun File.writeSaveStateBytesAtomic(array: ByteArray) = writeCompressedAtomic { StateBytes.write(it, array) }
+
+private fun File.writeCompressedAtomic(write: (java.io.OutputStream) -> Unit) {
     val atomicFile = AtomicFile(this)
     val outputStream = atomicFile.startWrite()
     try {
@@ -155,7 +159,7 @@ fun File.writeBytesCompressedAtomic(array: ByteArray) {
             override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
             override fun close() = flush()
         }
-        GZIPOutputStream(nonClosing).use { it.write(array) }
+        GZIPOutputStream(nonClosing).use { write(it) }
         atomicFile.finishWrite(outputStream)
     } catch (e: Throwable) {
         atomicFile.failWrite(outputStream)

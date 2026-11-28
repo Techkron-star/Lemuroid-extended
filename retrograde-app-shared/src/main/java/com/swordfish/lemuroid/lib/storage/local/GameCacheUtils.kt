@@ -25,6 +25,14 @@ object GameCacheUtils {
         return File(gamesCacheDir, game.fileName)
     }
 
+    fun getGbaZipCacheFile(folderName: String, context: Context, game: Game): File {
+        val name = game.fileName.substringAfterLast('/').substringAfterLast('\\')
+        require(name.endsWith(".gba", ignoreCase = true) && name.none { it.code < 32 || it == ':' })
+        val directory = File(getCacheDirForGame(folderName, game, context), "zip-${game.id}")
+        check(directory.isDirectory || directory.mkdirs())
+        return File(directory, name)
+    }
+
     private fun getCacheDirForGame(
         folderName: String,
         game: Game,

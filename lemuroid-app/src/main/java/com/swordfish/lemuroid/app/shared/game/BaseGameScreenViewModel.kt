@@ -212,8 +212,9 @@ class BaseGameScreenViewModel(
                 rewindEligibility = true
                 rewindAvailable.value = true
                 nativeRewindCommand("clear")
-                combine(rewindBudget, activeFastForwardSpeed, loadingState, exportBusy) { budget, speed, loading, exporting ->
-                    if (speed == 1 && !loading && !exporting) budget else 0
+                // Native captures are clocked by retro_run, not wall time.
+                combine(rewindBudget, loadingState, exportBusy) { budget, loading, exporting ->
+                    if (!loading && !exporting) budget else 0
                 }.collect { budget ->
                     nativeRewindBudget(budget)
                 }
@@ -264,7 +265,7 @@ class BaseGameScreenViewModel(
 
     fun rewindStep(seconds: Int) {
         if (seconds !in listOf(5, 10, 20)) return
-        if (!rewindEligibility || rewindBudget.value == 0 || loadingState.value || exportBusy.value || activeSpeed.value != 1) return
+        if (!rewindEligibility || rewindBudget.value == 0 || loadingState.value || exportBusy.value || (!nativeRewind.value && activeSpeed.value != 1)) return
         val view = retroGameView.retroGameView ?: return
         if (nativeRewind.value) {
             touchControls.releaseGbaTouchControls()

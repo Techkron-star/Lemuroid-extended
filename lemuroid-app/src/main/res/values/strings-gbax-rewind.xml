@@ -8,7 +8,7 @@
     <string name="gba_rewind_native_hint">Native GBAX: shares RAM pages and clears history on saves. 8 MiB uses 16 MiB; cannot rewind across persistent saves. Available history depends on memory and saves.</string>
     <string name="gba_rewind_choose">How far back?</string>
     <string name="gba_rewind_seconds">%1$d seconds</string>
-    <string name="gba_rewind_history_hint">The core rejects jumps without enough history. Allow history to accumulate at 1×.</string>
+    <string name="gba_rewind_history_hint">The core rejects jumps without enough history. Native history uses emulated time, including fast-forward.</string>
     <string name="gba_rewind_not_enough">Not enough rewind history.</string>
     <string name="gba_rewind_cancel">Cancel</string>
     <string name="gba_ff_mute">Mute</string>

@@ -12,6 +12,19 @@ class StateBytesTest {
         assertArrayEquals(bytes, StateBytes.read(ByteArrayInputStream(bytes)))
     }
 
+    @Test fun compactGbaxRoundTrip() {
+        val length = 164 + 0x61000
+        val state = ByteArray(StateBytes.GBAX_CAPACITY)
+        repeat(4) { state[it] = (length ushr (8 * it)).toByte() }
+        "GBAXST01".toByteArray().copyInto(state, 4)
+        state[length + 3] = 42
+        val output = java.io.ByteArrayOutputStream()
+        StateBytes.write(output, state)
+        org.junit.Assert.assertEquals(8 + 4 + length, output.size())
+        val restored = StateBytes.read(ByteArrayInputStream(output.toByteArray()))
+        assertArrayEquals(state, restored)
+    }
+
     @Test(expected = IOException::class)
     fun emptyStateIsRejected() {
         StateBytes.read(ByteArrayInputStream(byteArrayOf()))

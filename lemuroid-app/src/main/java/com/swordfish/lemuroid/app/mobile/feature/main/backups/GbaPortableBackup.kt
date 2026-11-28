@@ -130,6 +130,8 @@ internal class GbaPortableBackup(private val context: Context) {
             "extended.1" to Target(File(saves, "gbax-${identity.crc32}.savx.1"), 128L * MIB),
             "auto.state" to Target(File(states, "$name.state"), 128L * MIB),
             "auto.metadata" to Target(File(states, "$name.state.metadata"), MIB),
+            "quick.state" to Target(File(states, "$name.quick"), 128L * MIB),
+            "quick.metadata" to Target(File(states, "$name.quick.metadata"), MIB),
         )
         for (slot in 1..4) {
             result["slot$slot.state"] = Target(File(states, "$name.slot$slot"), 128L * MIB)

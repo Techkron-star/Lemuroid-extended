@@ -393,7 +393,7 @@ private fun GbaShortcutBar(
         }
         if (rewindAvailable && rewindBudget > 0) {
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)) {
-                TextButton(enabled = (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = { showRewind.value = true }) {
+                TextButton(enabled = (nativeRewind || rewindCount > 0) && (nativeRewind || currentSpeed == 1) && !exportBusy, onClick = { showRewind.value = true }) {
                     Text(if (nativeRewind) "↶" else "↶ $rewindCount")
                 }
             }
@@ -515,7 +515,7 @@ private fun GbaShortcutBar(
                         state = indexPreferenceState("gba_rewind_budget_v1", "0", listOf("0", "8", "16", "32", "64", "96")),
                     )
                     Text(stringResource(when { nativeRewind -> AppR.string.gba_rewind_native_hint; rewindAvailable -> AppR.string.gba_rewind_hint; else -> AppR.string.gba_rewind_unavailable }), style = MaterialTheme.typography.bodySmall)
-                    TextButton(enabled = rewindAvailable && rewindBudget > 0 && (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = { showQuickSettings.value = false; showRewind.value = true }) {
+                    TextButton(enabled = rewindAvailable && rewindBudget > 0 && (nativeRewind || rewindCount > 0) && (nativeRewind || currentSpeed == 1) && !exportBusy, onClick = { showQuickSettings.value = false; showRewind.value = true }) {
                         Text(stringResource(AppR.string.gba_rewind_step))
                     }
                     TextButton(onClick = { showQuickSettings.value = false; showCheats.value = true }) {
@@ -560,7 +560,7 @@ private fun GbaShortcutBar(
                     listOf(5, 10, 20).forEach { seconds ->
                         TextButton(
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = rewindAvailable && rewindBudget > 0 && currentSpeed == 1 && !exportBusy && (nativeRewind || seconds in rewindDurations),
+                            enabled = rewindAvailable && rewindBudget > 0 && (nativeRewind || currentSpeed == 1) && !exportBusy && (nativeRewind || seconds in rewindDurations),
                             onClick = { showRewind.value = false; viewModel.rewindStep(seconds) },
                         ) { Text(stringResource(AppR.string.gba_rewind_seconds, seconds)) }
                     }

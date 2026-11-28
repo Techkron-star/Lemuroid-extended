@@ -19,7 +19,7 @@ object DocumentFileParser {
         context: Context,
         baseStorageFile: BaseStorageFile,
     ): StorageFile {
-        return if (baseStorageFile.extension == "zip") {
+        return if (baseStorageFile.extension.equals("zip", ignoreCase = true)) {
             Timber.d("Detected zip file. ${baseStorageFile.name}")
             parseZipFile(context, baseStorageFile)
         } else {
@@ -32,7 +32,16 @@ object DocumentFileParser {
         context: Context,
         baseStorageFile: BaseStorageFile,
     ): StorageFile {
-        val inputStream = context.contentResolver.openInputStream(baseStorageFile.uri)
+        val source = context.contentResolver.openInputStream(baseStorageFile.uri) ?: error("Cannot open ZIP")
+        val gba = GbaZipArchive.inspect(source)
+        if (gba != null) {
+            return StorageFile(
+                gba.name, gba.size, gba.crc.toStringCRC32(), null,
+                baseStorageFile.uri, baseStorageFile.uri.path,
+                com.swordfish.lemuroid.lib.library.SystemID.GBA,
+            )
+        }
+        val inputStream = context.contentResolver.openInputStream(baseStorageFile.uri) ?: error("Cannot reopen ZIP")
         return ZipInputStream(inputStream).use {
             val gameEntry = findGameEntry(it, baseStorageFile.size)
             if (gameEntry != null) {

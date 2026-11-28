@@ -4,7 +4,7 @@ import com.swordfish.lemuroid.common.kotlin.readSaveStateBytesAtomic
 import com.swordfish.lemuroid.common.kotlin.StateBytes
 import com.swordfish.lemuroid.common.kotlin.readTextAtomic
 import com.swordfish.lemuroid.common.kotlin.runCatchingWithRetry
-import com.swordfish.lemuroid.common.kotlin.writeBytesCompressedAtomic
+import com.swordfish.lemuroid.common.kotlin.writeSaveStateBytesAtomic
 import com.swordfish.lemuroid.common.kotlin.writeTextAtomic
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -129,7 +129,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
         stateArray: ByteArray,
     ) {
         val saveFile = getStateFile(fileName, coreName)
-        saveFile.writeBytesCompressedAtomic(stateArray)
+        saveFile.writeSaveStateBytesAtomic(stateArray)
     }
 
     private fun getStateFile(
