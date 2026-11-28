@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_quick_settings">Ajustes rápidos</string>
+    <string name="gba_show_fast_forward_button">Mostrar botón de avance rápido</string>
+    <string name="gba_toggle_fast_forward">Cambiar avance rápido (actual: %1$d×)</string>
+    <string name="gba_hd_mode">Renderizado HD (anula el filtro de pantalla)</string>
+    <string name="gba_confirm_load">¿Cargar ranura 1? Se perderá el progreso no guardado posterior a este estado.</string>
+</resources>

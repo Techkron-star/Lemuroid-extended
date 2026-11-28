@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_quick_settings">Quick settings</string>
+    <string name="gba_show_fast_forward_button">Show fast-forward button</string>
+    <string name="gba_toggle_fast_forward">Toggle fast-forward (current: %1$d×)</string>
+    <string name="gba_hd_mode">HD rendering (overrides display filter)</string>
+    <string name="gba_confirm_load">Load slot 1? Unsaved progress after this state will be lost.</string>
+</resources>

@@ -37,6 +37,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
@@ -300,18 +302,19 @@ class GameViewModelRetroGameView(
         }
 
         owner.launchOnState(Lifecycle.State.RESUMED) {
-            // The game menu and global settings share the same shader preference.
-            // Wait for native rendering before updating the running GL view.
+            // Observe preferences throughout the running session, including the
+            // in-game Compose dialog. Never recreate the GL view or reload the ROM.
             val view = retroGameViewFlow()
             waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
-            view.shader =
-                ShaderChooser.getShaderForSystem(
-                    appContext,
-                    settingsManager.hdMode(),
-                    settingsManager.hdModeQuality(),
-                    settingsManager.screenFilter(),
-                    system,
-                )
+            combine(
+                settingsManager.observeHdMode(),
+                settingsManager.observeHdModeQuality(),
+                settingsManager.observeScreenFilter(),
+            ) { hdMode, quality, filter ->
+                Triple(hdMode, quality, filter)
+            }.distinctUntilChanged().collect { (hdMode, quality, filter) ->
+                view.shader = ShaderChooser.getShaderForSystem(appContext, hdMode, quality, filter, system)
+            }
         }
 
         owner.launchOnState(Lifecycle.State.RESUMED) {
