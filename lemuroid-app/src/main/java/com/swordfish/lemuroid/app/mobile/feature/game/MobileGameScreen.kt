@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.RotateLeft
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -54,6 +57,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.swordfish.lemuroid.R as AppR
+import com.swordfish.lemuroid.app.mobile.feature.settings.general.DisplayFilterPreference
+import com.swordfish.lemuroid.app.mobile.feature.settings.general.GbaFastForwardPreference
+import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
+import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
@@ -218,13 +225,10 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 .collectAsState(true)
                 .value
 
-        if (!isLoading &&
-            currentControllerConfig?.touchControllerID == TouchControllerID.GBA &&
-            touchControllerSettings?.showExtraButtons == true &&
-            touchControlsVisibleState.value
-        ) {
+        if (!isLoading && currentControllerConfig?.touchControllerID == TouchControllerID.GBA) {
             GbaShortcutBar(
                 viewModel = viewModel,
+                showSaveShortcuts = touchControllerSettings?.showExtraButtons == true && touchControlsVisibleState.value,
                 modifier =
                     Modifier.align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
@@ -246,30 +250,118 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 @Composable
 private fun GbaShortcutBar(
     viewModel: BaseGameScreenViewModel,
+    showSaveShortcuts: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val configuredSpeed = viewModel.gbaFastForwardSpeed.collectAsState().value
     val currentSpeed = viewModel.activeFastForwardSpeed.collectAsState().value
-    Surface(
+    val showSpeedButton = booleanPreferenceState("gba_show_fast_forward_button_v1", true)
+    val showQuickSettings = remember { mutableStateOf(false) }
+    val confirmLoad = remember { mutableStateOf(false) }
+
+    Row(
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { scope.launch { viewModel.saveSlot(0) } }) {
-                Text(stringResource(AppR.string.gba_save_slot_one))
-            }
-            TextButton(onClick = { viewModel.toggleFastForward() }) {
-                Text(
-                    text = if (currentSpeed > 1) "▶▶ $currentSpeed×" else "$configuredSpeed×",
-                    color = if (currentSpeed > 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            TextButton(onClick = { scope.launch { viewModel.loadSlot(0) } }) {
-                Text(stringResource(AppR.string.gba_load_slot_one))
+        if (showSaveShortcuts) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+            ) {
+                TextButton(onClick = { scope.launch { viewModel.saveSlot(0) } }) {
+                    Text(stringResource(AppR.string.gba_save_slot_one))
+                }
             }
         }
+        if (showSpeedButton.value) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+            ) {
+                TextButton(onClick = { viewModel.toggleFastForward() }) {
+                    Text(
+                        text = if (currentSpeed > 1) "▶▶ $currentSpeed×" else "$configuredSpeed×",
+                        color = if (currentSpeed > 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        if (showSaveShortcuts) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+            ) {
+                TextButton(onClick = { confirmLoad.value = true }) {
+                    Text(stringResource(AppR.string.gba_load_slot_one))
+                }
+            }
+        }
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+        ) {
+            TextButton(onClick = { showQuickSettings.value = true }) {
+                Text(stringResource(AppR.string.gba_quick_settings))
+            }
+        }
+    }
+
+    if (showQuickSettings.value) {
+        Dialog(onDismissRequest = { showQuickSettings.value = false }) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        stringResource(AppR.string.gba_quick_settings),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    LemuroidSettingsSwitch(
+                        title = { Text(stringResource(AppR.string.gba_show_fast_forward_button)) },
+                        state = showSpeedButton,
+                    )
+                    TextButton(onClick = { viewModel.toggleFastForward() }) {
+                        Text(stringResource(AppR.string.gba_toggle_fast_forward, currentSpeed))
+                    }
+                    GbaFastForwardPreference()
+                    LemuroidSettingsSwitch(
+                        title = { Text(stringResource(AppR.string.gba_hd_mode)) },
+                        state = booleanPreferenceState(AppR.string.pref_key_hd_mode, false),
+                    )
+                    DisplayFilterPreference()
+                    TextButton(
+                        modifier = Modifier.align(Alignment.End),
+                        onClick = { showQuickSettings.value = false },
+                    ) {
+                        Text(stringResource(R.string.touch_customize_button_done))
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmLoad.value) {
+        AlertDialog(
+            onDismissRequest = { confirmLoad.value = false },
+            title = { Text(stringResource(AppR.string.gba_load_slot_one)) },
+            text = { Text(stringResource(AppR.string.gba_confirm_load)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLoad.value = false
+                    scope.launch { viewModel.loadSlot(0) }
+                }) {
+                    Text(stringResource(AppR.string.gba_load_slot_one))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLoad.value = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
     }
 }
 

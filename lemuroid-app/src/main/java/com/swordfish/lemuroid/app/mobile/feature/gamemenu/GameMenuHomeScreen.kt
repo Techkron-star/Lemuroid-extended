@@ -141,18 +141,17 @@ fun GameMenuHomeScreen(
             },
         )
 
-        if (gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) {
-            LemuroidSettingsMenuLink(
-                title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
-                icon = {
-                    Icon(
-                        painterResource(R.drawable.ic_menu_settings),
-                        contentDescription = stringResource(id = R.string.game_menu_settings),
-                    )
-                },
-                onClick = { navController.navigateToRoute(GameMenuRoute.OPTIONS) },
-            )
-        }
+        // Display and orientation options are useful even for cores with no variables.
+        LemuroidSettingsMenuLink(
+            title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
+            icon = {
+                Icon(
+                    painterResource(R.drawable.ic_menu_settings),
+                    contentDescription = stringResource(id = R.string.game_menu_settings),
+                )
+            },
+            onClick = { navController.navigateToRoute(GameMenuRoute.OPTIONS) },
+        )
 
         if (gameMenuRequest.allTiltConfigurations.isNotEmpty()) {
             val tiltConfigurationEntries =

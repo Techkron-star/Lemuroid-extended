@@ -29,17 +29,26 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
 
     suspend fun lowLatencyAudio() = booleanPreference(R.string.pref_key_low_latency_audio, false)
 
-    suspend fun screenFilter() =
-        stringPreference(
-            R.string.pref_key_shader_filter,
+    fun observeScreenFilter() =
+        sharedPreferences.getString(
+            getString(R.string.pref_key_shader_filter),
             context.resources.getStringArray(R.array.pref_key_shader_filter_values).first(),
-        )
+        ).asFlow()
 
-    suspend fun hdMode() = booleanPreference(R.string.pref_key_hd_mode, false)
+    suspend fun screenFilter() = observeScreenFilter().first()
+
+    fun observeHdMode() =
+        sharedPreferences.getBoolean(getString(R.string.pref_key_hd_mode), false).asFlow()
+
+    suspend fun hdMode() = observeHdMode().first()
 
     suspend fun viewportAlignment() = stringPreference(R.string.pref_key_viewport_alignment, "center")
 
-    suspend fun hdModeQuality() = HDModeQuality.parse(intPreference(R.string.pref_key_hd_mode_quality, 1))
+    fun observeHdModeQuality() =
+        sharedPreferences.getInt(getString(R.string.pref_key_hd_mode_quality), 1)
+            .asFlow().map { HDModeQuality.parse(it) }
+
+    suspend fun hdModeQuality() = observeHdModeQuality().first()
 
     suspend fun tiltSensitivity() = floatPreference(R.string.pref_key_tilt_sensitivity_index, 10, 6)
 
