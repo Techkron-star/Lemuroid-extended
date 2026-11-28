@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Height
@@ -34,6 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +51,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +70,10 @@ import com.swordfish.lemuroid.R as AppR
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.DisplayFilterPreference
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.GbaFastForwardPreference
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
+import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
+import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
+import com.swordfish.lemuroid.lib.core.CoreVariablesManager
+import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
@@ -300,6 +312,11 @@ private fun GbaShortcutBar(
     val configuredSpeed = viewModel.gbaFastForwardSpeed.collectAsState().value
     val currentSpeed = viewModel.activeFastForwardSpeed.collectAsState().value
     val showSpeedButton = booleanPreferenceState("gba_show_fast_forward_button_v1", true)
+    val holdSpeedButton = booleanPreferenceState("gba_hold_fast_forward_button_v1", false)
+    val holdMode = holdSpeedButton.value
+    DisposableEffect(holdMode, showSpeedButton.value) {
+        onDispose { viewModel.setFastForwardHeld(false) }
+    }
     val showQuickSettings = remember { mutableStateOf(false) }
     val confirmLoad = remember { mutableStateOf(false) }
 
@@ -323,11 +340,36 @@ private fun GbaShortcutBar(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             ) {
-                TextButton(onClick = { viewModel.toggleFastForward() }) {
-                    Text(
-                        text = if (currentSpeed > 1) "▶▶ $currentSpeed×" else "$configuredSpeed×",
-                        color = if (currentSpeed > 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    )
+                val label = if (currentSpeed > 1) "▶▶ $currentSpeed×" else "$configuredSpeed×"
+                val color = if (currentSpeed > 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                if (holdMode) {
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .pointerInput(viewModel) {
+                                detectTapGestures(onPress = {
+                                    viewModel.setFastForwardHeld(true)
+                                    try {
+                                        tryAwaitRelease()
+                                    } finally {
+                                        viewModel.setFastForwardHeld(false)
+                                    }
+                                })
+                            }
+                            .semantics {
+                                role = Role.Button
+                                onClick {
+                                    viewModel.toggleFastForward()
+                                    true
+                                }
+                            }
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(label, color = color) }
+                } else {
+                    TextButton(onClick = { viewModel.toggleFastForward() }) {
+                        Text(label, color = color)
+                    }
                 }
             }
         }
@@ -370,6 +412,21 @@ private fun GbaShortcutBar(
                         Text(stringResource(AppR.string.gba_toggle_fast_forward, currentSpeed))
                     }
                     GbaFastForwardPreference()
+                    LemuroidSettingsSwitch(
+                        title = { Text(stringResource(AppR.string.gba_hold_fast_forward)) },
+                        state = holdSpeedButton,
+                    )
+                    val rates = listOf("5", "10", "15", "30")
+                    LemuroidSettingsList(
+                        title = { Text(stringResource(AppR.string.gba_quick_turbo_rate)) },
+                        items = rates.map { "$it Hz" },
+                        state = indexPreferenceState(
+                            CoreVariablesManager.computeSharedPreferenceKey("mgba_gbax_turbo_rate", SystemID.GBA.dbname),
+                            "15",
+                            rates,
+                        ),
+                    )
+                    Text(stringResource(AppR.string.gba_quick_turbo_rate_hint), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
                         showQuickSettings.value = false
                         onEditControls()

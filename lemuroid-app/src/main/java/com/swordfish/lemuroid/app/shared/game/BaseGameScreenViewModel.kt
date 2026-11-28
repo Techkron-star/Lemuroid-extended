@@ -158,16 +158,14 @@ class BaseGameScreenViewModel(
     val loadingState = MutableStateFlow(false)
     val gbaFastForwardSpeed = settingsManager.observeGbaFastForwardSpeed()
         .stateIn(viewModelScope, SharingStarted.Eagerly, 3)
+    private val fastForward = FastForwardSession()
     private val activeSpeed = MutableStateFlow(1)
     val activeFastForwardSpeed = activeSpeed.asStateFlow()
 
     init {
         viewModelScope.launch {
-            gbaFastForwardSpeed.collect { speed ->
-                if (system.id == SystemID.GBA && activeSpeed.value > 1) {
-                    retroGameView.retroGameView?.frameSpeed = speed
-                    activeSpeed.value = speed
-                }
+            gbaFastForwardSpeed.collect {
+                if (system.id == SystemID.GBA) applyFastForwardSpeed()
             }
         }
     }
@@ -213,6 +211,7 @@ class BaseGameScreenViewModel(
         lifecycle: LifecycleOwner,
     ): GLRetroView {
         val (gameData, result) = retroGameView.createRetroView(context, lifecycle)
+        fastForward.setLatched(result.frameSpeed > 1)
         activeSpeed.value = result.frameSpeed
         viewModelScope.launch {
             gameData.quickSaveData?.let {
@@ -301,18 +300,34 @@ class BaseGameScreenViewModel(
         }
     }
 
-    fun setFastForward(enabled: Boolean) {
+    private fun applyFastForwardSpeed() {
         if (!system.fastForwardSupport) return
+        val target = fastForward.speed(if (system.id == SystemID.GBA) gbaFastForwardSpeed.value else 2)
         retroGameView.retroGameView?.apply {
-            frameSpeed =
-                if (!enabled) 1 else if (system.id == SystemID.GBA) gbaFastForwardSpeed.value else 2
+            if (frameSpeed != target) frameSpeed = target
             activeSpeed.value = frameSpeed
         }
     }
 
+    fun setFastForward(enabled: Boolean) {
+        fastForward.setLatched(enabled)
+        applyFastForwardSpeed()
+    }
+
     fun toggleFastForward() {
-        val current = retroGameView.retroGameView?.frameSpeed ?: return
-        setFastForward(current == 1)
+        if (retroGameView.retroGameView == null) return
+        fastForward.toggle()
+        applyFastForwardSpeed()
+    }
+
+    fun setFastForwardHeld(held: Boolean) {
+        fastForward.setHeld(held)
+        applyFastForwardSpeed()
+    }
+
+    override fun onPause(owner: LifecycleOwner) {
+        setFastForwardHeld(false)
+        super.onPause(owner)
     }
 
     suspend fun reset() =

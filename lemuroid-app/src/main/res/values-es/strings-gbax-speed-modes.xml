@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_hold_fast_forward">Mantener pulsado para avanzar rápido</string>
+    <string name="gba_quick_turbo_rate">Frecuencia de Turbo A/B (a 1×)</string>
+    <string name="gba_quick_turbo_rate_hint">Las pulsaciones turbo siguen los fotogramas emulados. Su frecuencia real aumenta con el avance rápido; el perfil de CPU es independiente.</string>
+</resources>
