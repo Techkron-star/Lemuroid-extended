@@ -1,5 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.game
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +56,13 @@ fun FreeGbaLayoutEditor(
             Column(Modifier.fillMaxSize().padding(8.dp)) {
                 Text(stringResource(R.string.gba_free_layout_edit), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.gba_free_layout_hint), style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    FreeGbaButton.entries.forEach { button ->
+                        TextButton(onClick = { selected = button }) {
+                            Text(if (selected == button) "[${button.label}]" else button.label)
+                        }
+                    }
+                }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val ratio = screenAspect.coerceIn(0.25f, 4f)
                     val previewWidth = minOf(maxWidth, maxHeight * ratio)
@@ -62,12 +73,13 @@ fun FreeGbaLayoutEditor(
                             .border(1.dp, MaterialTheme.colorScheme.outline),
                     ) {
                         for (button in FreeGbaButton.entries) {
-                            if (!button.visible(draft.showExtraButtons)) continue
                             val placement = button.placement(draft, landscape)
+                            if ((placement.hidden || !button.visible(draft.showExtraButtons)) && selected != button) continue
                             val bounds = freeButtonBounds(placement, previewWidth, previewHeight)
                             Box(
                                 modifier = Modifier.absoluteOffset(bounds.left, bounds.top)
                                     .size(bounds.size)
+                                    .alpha(if (placement.hidden || !button.visible(draft.showExtraButtons)) 0.3f else ((placement.opacity ?: draft.opacity).takeIf { it.isFinite() } ?: 1f).coerceIn(0.15f, 1f))
                                     .background(
                                         if (selected == button) MaterialTheme.colorScheme.primaryContainer
                                         else MaterialTheme.colorScheme.secondaryContainer,
@@ -117,6 +129,27 @@ fun FreeGbaLayoutEditor(
                         draft = draft.copy(freeButtons = draft.freeButtons + (selected.name to current.copy(size = size)))
                     },
                 )
+                val current = selected.placement(draft, landscape)
+                Text(stringResource(R.string.gba_free_button_opacity, selected.label))
+                Slider(
+                    value = ((current.opacity ?: draft.opacity).takeIf { it.isFinite() } ?: 1f).coerceIn(0.15f, 1f),
+                    valueRange = 0.15f..1f,
+                    onValueChange = { opacity ->
+                        draft = draft.copy(freeButtons = draft.freeButtons + (selected.name to selected.placement(draft, landscape).copy(opacity = opacity)))
+                    },
+                )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.gba_free_button_visible, selected.label), Modifier.weight(1f))
+                    Switch(checked = !current.hidden && selected.visible(draft.showExtraButtons), onCheckedChange = { visible ->
+                        draft = draft.copy(
+                            showExtraButtons = if (visible && !selected.visible(draft.showExtraButtons)) true else draft.showExtraButtons,
+                            freeButtons = draft.freeButtons + (selected.name to current.copy(hidden = !visible)),
+                        )
+                    })
+                    TextButton(onClick = { draft = draft.copy(freeButtons = draft.freeButtons - selected.name) }) {
+                        Text(stringResource(R.string.gba_free_button_reset))
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = { draft = draft.copy(freeButtons = emptyMap()) }) {
                         Text(stringResource(R.string.gba_free_layout_reset))
