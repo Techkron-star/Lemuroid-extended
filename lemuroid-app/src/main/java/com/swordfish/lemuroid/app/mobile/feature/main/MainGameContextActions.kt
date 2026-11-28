@@ -61,6 +61,8 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameTexts
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidSmallGameImage
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.library.SystemID
+import com.swordfish.lemuroid.app.mobile.feature.main.backups.GbaBackupActions
 import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,6 +171,10 @@ private fun ContextActionContent(
                 selectedGameState.value = null
             },
         )
+
+        if (selectedGame.systemId == SystemID.GBA.dbname) {
+            GbaBackupActions(selectedGame)
+        }
 
         if (selectedGame.isFavorite) {
             ContextActionEntry(
