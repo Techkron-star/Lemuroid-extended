@@ -16,6 +16,7 @@ internal class GbaCheatManager(
     private val game: Game,
     private val preferences: SharedPreferences,
     private val view: () -> GLRetroView?,
+    private val onChanged: () -> Unit,
 ) {
     private var identity: GbaPortableBackup.Identity? = null
     private var loaded = false
@@ -54,6 +55,7 @@ internal class GbaCheatManager(
         val active = normalized.filter { it.active }
         // This mGBA revision ignores both index and enabled. Rebuild the entire
         // native list in one GL-thread event, sending enabled codes only.
+        onChanged()
         target.queueEvent {
             LibretroDroid.resetCheat()
             active.forEachIndexed { index, entry -> LibretroDroid.setCheat(index, true, entry.code) }

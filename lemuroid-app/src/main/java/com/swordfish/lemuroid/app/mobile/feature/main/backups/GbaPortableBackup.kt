@@ -26,7 +26,7 @@ internal class GbaPortableBackup(private val context: Context) {
     class DestinationNotEmpty : Exception()
     class WrongRom : Exception()
 
-    internal data class Identity(val sha256: String, val crc32: String, val sha1: String, val size: Long)
+    internal data class Identity(val sha256: String, val crc32: String, val sha1: String, val size: Long, val extended: Boolean = false)
     private data class Target(val file: File, val limit: Long)
 
     private val directories = DirectoriesManager(context)
@@ -171,9 +171,11 @@ internal class GbaPortableBackup(private val context: Context) {
         val crc = CRC32()
         val buffer = ByteArray(65536)
         var total = 0L
+        val header = ByteArray(192)
         while (true) {
             val n = input.read(buffer)
             if (n < 0) break
+            if (total < header.size) buffer.copyInto(header, total.toInt(), 0, minOf(n, header.size - total.toInt()))
             total += n
             require(total <= 128L * MIB)
             sha.update(buffer, 0, n)
@@ -186,6 +188,8 @@ internal class GbaPortableBackup(private val context: Context) {
             "%08x".format(Locale.ROOT, crc.value),
             sha1.digest().joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 255) },
             total,
+            (header[0xB2].toInt() and 0xff) == 0x96 &&
+                String(header, 0xA0, 16, Charsets.US_ASCII) == "GBAX RAM64  GBAX",
         )
     }
 

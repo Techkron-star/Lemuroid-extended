@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Lifecycle
+import com.swordfish.lemuroid.common.coroutines.launchOnState
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -59,7 +62,7 @@ import timber.log.Timber
 
 class BaseGameScreenViewModel(
     private val appContext: Context,
-    game: Game,
+    private val game: Game,
     settingsManager: SettingsManager,
     inputDeviceManager: InputDeviceManager,
     controllerConfigsManager: ControllerConfigsManager,
@@ -163,8 +166,84 @@ class BaseGameScreenViewModel(
             sideEffects,
         )
 
+    private val rewind = RewindBuffer()
+    val rewindCount = MutableStateFlow(0)
+    val rewindAvailable = MutableStateFlow(false)
+    val rewindBudget = settingsManager.observeGbaRewindBudget().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    private var rewindEligibility = false
+
+    fun clearRewind() {
+        rewind.clear()
+        rewindCount.value = 0
+    }
+
+    private suspend fun recordRewind(owner: LifecycleOwner) {
+        rewindAvailable.value = false
+        rewindEligibility = false
+        clearRewind()
+        try {
+            val id = withContext(Dispatchers.IO) {
+                com.swordfish.lemuroid.app.mobile.feature.main.backups.GbaPortableBackup(appContext).identify(game)
+            }
+            // Extended states have a fixed ~64 MiB envelope and SAVX generations
+            // are not rolled back by the core. Fail closed for marked or large ROMs.
+            rewindEligibility = !id.extended && id.size <= 32L * 1024 * 1024
+            rewindAvailable.value = rewindEligibility
+            if (!rewindEligibility) return
+            retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
+            var lastBudget = -1
+            while (true) {
+                delay(1000)
+                val budget = rewindBudget.value
+                if (lastBudget != budget) {
+                    clearRewind()
+                    lastBudget = budget
+                }
+                if (budget == 0 || loadingState.value || exportBusy.value || activeSpeed.value != 1 ||
+                    !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) continue
+                val view = retroGameView.retroGameView ?: continue
+                val started = SystemClock.elapsedRealtime()
+                val state = view.serializeState()
+                if (state.isEmpty() || state.size > 2 * 1024 * 1024 || SystemClock.elapsedRealtime() - started > 250) {
+                    rewindAvailable.value = false
+                    rewindEligibility = false
+                    clearRewind()
+                    return
+                }
+                rewind.offer(state, budget * 1024L * 1024L, SystemClock.elapsedRealtime())
+                rewindCount.value = rewind.size
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Rewind capture stopped")
+            rewindAvailable.value = false
+            rewindEligibility = false
+        } finally {
+            clearRewind()
+        }
+    }
+
+    fun rewindStep() {
+        if (!rewindEligibility || rewindBudget.value == 0 || loadingState.value || exportBusy.value || activeSpeed.value != 1) return
+        val view = retroGameView.retroGameView ?: return
+        val state = rewind.pop(SystemClock.elapsedRealtime()) ?: return
+        rewindCount.value = rewind.size
+        try {
+            withLoading {
+                touchControls.releaseGbaTouchControls()
+                check(view.unserializeState(state))
+            }
+        } catch (e: Exception) {
+            clearRewind()
+            rewindAvailable.value = false
+            rewindEligibility = false
+            sideEffects.showToast(appContext.getString(R.string.gba_rewind_failed))
+        }
+    }
+
     internal val gbaCheats = com.swordfish.lemuroid.app.mobile.feature.game.cheats.GbaCheatManager(
-        appContext, game, sharedPreferences, { retroGameView.retroGameView },
+        appContext, game, sharedPreferences, { retroGameView.retroGameView }, ::clearRewind,
     )
     private var pendingScreenshot: ByteArray? = null
     private var pendingSramExport: ByteArray? = null
@@ -381,6 +460,7 @@ class BaseGameScreenViewModel(
 
     suspend fun loadSlot(index: Int) {
         if (loadingState.value) return
+        clearRewind()
         withLoading {
             saves.loadSlot(index)
         }
@@ -397,6 +477,7 @@ class BaseGameScreenViewModel(
     fun loadQuickSave() {
         Timber.d("Loading quick save")
         if (loadingState.value) return
+        clearRewind()
         withLoading {
             saves.loadQuickSave()
         }
@@ -429,6 +510,7 @@ class BaseGameScreenViewModel(
 
     override fun onPause(owner: LifecycleOwner) {
         setFastForwardHeld(false)
+        clearRewind()
         super.onPause(owner)
     }
 
@@ -436,6 +518,7 @@ class BaseGameScreenViewModel(
         withLoading {
             try {
                 delay(appContext.longAnimationDuration().toLong())
+                clearRewind()
                 retroGameView.retroGameViewFlow().reset()
             } catch (e: Throwable) {
                 Timber.e(e, "Error in reset")
@@ -472,6 +555,9 @@ class BaseGameScreenViewModel(
         owner.lifecycle.addObserver(inputs)
         owner.lifecycle.addObserver(retroGameView)
         owner.lifecycle.addObserver(touchControls)
+        if (system.id == SystemID.GBA) {
+            owner.launchOnState(Lifecycle.State.RESUMED) { recordRewind(owner) }
+        }
     }
 
     fun sendKeyEvent(

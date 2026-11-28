@@ -1,0 +1,8 @@
+<resources>
+    <string name="gba_rewind_budget">Límite de memoria de rewind</string>
+    <string name="gba_rewind_off">Desactivado</string>
+    <string name="gba_rewind_hint">Experimental: hasta 60 capturas, aproximadamente una por segundo a 1×. Pulsa varias veces para retroceder. No revierte guardados en disco.</string>
+    <string name="gba_rewind_unavailable">Rewind no disponible para ROM extendidas, grandes o estados costosos. GBAX SAVX requiere restauración nativa.</string>
+    <string name="gba_rewind_step">Retroceder un paso</string>
+    <string name="gba_rewind_failed">Falló el rewind; se borró el historial.</string>
+</resources>

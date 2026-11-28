@@ -27,6 +27,10 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
             .asFlow()
             .map { it.toIntOrNull()?.takeIf { speed -> speed in 2..8 } ?: 3 }
 
+    fun observeGbaRewindBudget() =
+        sharedPreferences.getString("gba_rewind_budget_v1", "0").asFlow()
+            .map { it.toIntOrNull()?.takeIf { mb -> mb in listOf(0, 8, 16, 32) } ?: 0 }
+
     fun observeGbaViewportMode() =
         sharedPreferences.getString("gba_viewport_mode_v1", "fit").asFlow()
             .map { it.takeIf { mode -> mode in listOf("fit", "integer", "expanded") } ?: "fit" }
