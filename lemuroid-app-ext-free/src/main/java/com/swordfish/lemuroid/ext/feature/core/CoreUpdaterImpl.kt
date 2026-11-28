@@ -66,7 +66,9 @@ class CoreUpdaterImpl(
         context: Context,
         coreID: CoreID,
     ) {
-        if (findBundledLibrary(context, coreID) != null) return
+        if (findBundledLibrary(context, coreID) != null) {
+            return
+        }
         // Never substitute upstream mGBA silently for our experimental ABI.
         check(coreID != CoreID.MGBA) { "GBAX native core is missing from this APK" }
         downloadCoreFromGithub(coreID)
