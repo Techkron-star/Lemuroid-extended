@@ -43,12 +43,24 @@ class GameViewModelTouchControls(
     private val tilt: GameViewModelTilt,
     private val sideEffects: GameViewModelSideEffects,
     private val scope: CoroutineScope,
+    private val profilePreferences: android.content.SharedPreferences,
+    private val romProfileKey: String?,
 ) : DefaultLifecycleObserver {
     private val touchControlId = MutableStateFlow(TouchControllerID.GB)
     private val screenOrientation = MutableStateFlow(TouchControllerSettingsManager.Orientation.PORTRAIT)
     private val menuPressed = MutableStateFlow(false)
     private val showEditControls = MutableStateFlow(false)
     private val hapticFeedbackMode = MutableStateFlow(HapticFeedbackMode.NONE)
+
+    private val useRomProfile = MutableStateFlow(romProfileKey?.let { profilePreferences.getBoolean(it, false) } ?: false)
+    val romProfileEnabled: Flow<Boolean> = useRomProfile
+
+    fun setRomProfileEnabled(enabled: Boolean) {
+        val key = romProfileKey ?: return
+        releaseGbaTurbo()
+        profilePreferences.edit().putBoolean(key, enabled).apply()
+        useRomProfile.value = enabled
+    }
 
     private var loadingMenuJob: Job? = null
 
@@ -72,9 +84,12 @@ class GameViewModelTouchControls(
         return combine(
             touchControlId,
             screenOrientation,
-        ) { touchControlId, orientation -> touchControlId to orientation }
-            .flatMapLatest { (touchControlId, orientation) ->
-                touchControllerSettingsManager.observeSettings(touchControlId, orientation, density, insets)
+            useRomProfile,
+        ) { touchControlId, orientation, perRom -> Triple(touchControlId, orientation, perRom) }
+            .flatMapLatest { (touchControlId, orientation, perRom) ->
+                touchControllerSettingsManager.observeSettings(
+                    touchControlId, orientation, density, insets, romProfileKey.takeIf { perRom },
+                )
             }
     }
 
@@ -84,21 +99,20 @@ class GameViewModelTouchControls(
 
     fun updateTouchControllerSettings(touchControllerSettings: TouchControllerSettingsManager.Settings) {
         if (!touchControllerSettings.showExtraButtons) releaseGbaTurbo()
+        val id = touchControlId.value
+        val orientation = screenOrientation.value
+        val profile = romProfileKey.takeIf { useRomProfile.value }
         scope.launch {
-            touchControllerSettingsManager.storeSettings(
-                touchControlId.value,
-                screenOrientation.value,
-                touchControllerSettings,
-            )
+            touchControllerSettingsManager.storeSettings(id, orientation, touchControllerSettings, profile)
         }
     }
 
     fun resetTouchControls() {
+        val id = touchControlId.value
+        val orientation = screenOrientation.value
+        val profile = romProfileKey.takeIf { useRomProfile.value }
         scope.launch {
-            touchControllerSettingsManager.resetSettings(
-                touchControlId.value,
-                screenOrientation.value,
-            )
+            touchControllerSettingsManager.resetSettings(id, orientation, profile)
         }
     }
 

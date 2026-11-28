@@ -22,11 +22,11 @@ fun BaseLayoutLeft(
     secondaryDials: @Composable LayoutRadialSecondaryDialsScope.() -> Unit,
 ) {
     val interpolatedDialSize =
-        remember(settings.scale) {
+        remember(settings.scale, settings.leftScale) {
             lerp(
                 TouchControllerSettingsManager.MIN_SCALE,
                 TouchControllerSettingsManager.MAX_SCALE,
-                settings.scale,
+                (settings.leftScale ?: settings.scale).coerceIn(0f, 1f),
             )
         }
 
@@ -68,7 +68,7 @@ fun BaseLayoutRight(
                 lerp(
                     TouchControllerSettingsManager.MIN_SCALE,
                     TouchControllerSettingsManager.MAX_SCALE,
-                    settings.scale,
+                    (settings.rightScale ?: settings.scale).coerceIn(0f, 1f),
                 ),
         secondaryDialsBaseRotationInDegrees = -settings.rotation * TouchControllerSettingsManager.MAX_ROTATION,
     )

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_controls_opacity">Opacidad de los controles táctiles</string>
+    <string name="gba_controls_per_rom">Personalizar controles para esta ROM</string>
+    <string name="gba_controls_left_scale">Tamaño de la cruceta</string>
+    <string name="gba_controls_right_scale">Tamaño de los botones de acción</string>
+</resources>
