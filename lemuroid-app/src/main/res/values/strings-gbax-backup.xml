@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_backup_export">Export ROM backup</string>
+    <string name="gba_backup_restore">Restore ROM backup</string>
+    <string name="gba_backup_export_warning">Close the game before exporting. The archive includes available battery saves, GBAX sidecars and save states for this ROM.</string>
+    <string name="gba_backup_restore_warning">Restore only to an empty destination. Close the game first. Existing save files are never overwritten; the ROM must match exactly.</string>
+    <string name="gba_backup_export_ok">Backup exported.</string>
+    <string name="gba_backup_restore_ok">Backup restored. You can now launch the game.</string>
+    <string name="gba_backup_destination_exists">Existing saves detected. Nothing was replaced.</string>
+    <string name="gba_backup_wrong_rom">The backup does not match this exact ROM or uses an unsupported format.</string>
+    <string name="gba_backup_failed">Backup operation failed. Check storage and ROM access.</string>
+</resources>

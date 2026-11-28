@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_backup_export">Exportar copia de la ROM</string>
+    <string name="gba_backup_restore">Restaurar copia de la ROM</string>
+    <string name="gba_backup_export_warning">Cierra el juego antes de exportar. Incluye los guardados de batería, SAVX y estados disponibles de esta ROM.</string>
+    <string name="gba_backup_restore_warning">Solo restaura en un destino vacío. Cierra el juego antes de continuar. No sobrescribe guardados existentes y exige la misma ROM exacta.</string>
+    <string name="gba_backup_export_ok">Copia exportada.</string>
+    <string name="gba_backup_restore_ok">Copia restaurada. Ya puedes abrir el juego.</string>
+    <string name="gba_backup_destination_exists">Se detectaron guardados existentes. No se reemplazó nada.</string>
+    <string name="gba_backup_wrong_rom">La copia no coincide con esta ROM exacta o utiliza un formato no compatible.</string>
+    <string name="gba_backup_failed">No se pudo completar la operación. Comprueba el almacenamiento y el acceso a la ROM.</string>
+</resources>
