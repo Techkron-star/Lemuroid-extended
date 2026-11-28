@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.lib.core.CoreVariablesManager
+import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.app.shared.settings.HDModeQuality
 import com.swordfish.lemuroid.common.math.Fraction
 import com.swordfish.lemuroid.lib.storage.cache.CacheCleaner
@@ -24,6 +26,12 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
         sharedPreferences.getString(getString(R.string.pref_key_gba_fast_forward_speed), "3")
             .asFlow()
             .map { it.toIntOrNull()?.takeIf { speed -> speed in 2..8 } ?: 3 }
+
+    fun observeGbaTurboRate() =
+        sharedPreferences.getString(
+            CoreVariablesManager.computeSharedPreferenceKey("mgba_gbax_turbo_rate", SystemID.GBA.dbname),
+            "15",
+        ).asFlow().map { it.takeIf { rate -> rate in listOf("5", "10", "15", "30") } ?: "15" }
 
     suspend fun hapticFeedbackMode() = stringPreference(R.string.pref_key_haptic_feedback_mode, "press")
 

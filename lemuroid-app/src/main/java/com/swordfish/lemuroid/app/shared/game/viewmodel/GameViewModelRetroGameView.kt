@@ -21,6 +21,8 @@ import com.swordfish.lemuroid.lib.game.GameLoader
 import com.swordfish.lemuroid.lib.game.GameLoaderError
 import com.swordfish.lemuroid.lib.game.GameLoaderException
 import com.swordfish.lemuroid.lib.library.GameSystem
+import com.swordfish.lemuroid.lib.library.SystemID
+import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.storage.RomFiles
@@ -314,6 +316,16 @@ class GameViewModelRetroGameView(
                 Triple(hdMode, quality, filter)
             }.distinctUntilChanged().collect { (hdMode, quality, filter) ->
                 view.shader = ShaderChooser.getShaderForSystem(appContext, hdMode, quality, filter, system)
+            }
+        }
+
+        owner.launchOnState(Lifecycle.State.RESUMED) {
+            if (system.id == SystemID.GBA && systemCoreConfig.coreID == CoreID.MGBA) {
+                val view = retroGameViewFlow()
+                waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
+                settingsManager.observeGbaTurboRate().distinctUntilChanged().collect { rate ->
+                    view.updateVariables(Variable("mgba_gbax_turbo_rate", rate))
+                }
             }
         }
 

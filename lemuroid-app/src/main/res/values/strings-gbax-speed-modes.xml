@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_hold_fast_forward">Hold fast-forward button</string>
+    <string name="gba_quick_turbo_rate">Turbo A/B frequency (at 1×)</string>
+    <string name="gba_quick_turbo_rate_hint">Turbo pulses follow emulated frames. Real-time frequency increases with fast-forward; the CPU compute profile is separate.</string>
+</resources>
