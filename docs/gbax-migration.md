@@ -21,3 +21,21 @@ The bundled core is pinned to d0d434fd10a014237d2901c71e6957d9ada6fd60 (native t
 ## Phase 5 — Display settings
 
 Mobile game orientation uses Android's full sensor by default, or sensor-locked portrait/landscape. Global preference in general settings; per-ROM override in game options can inherit, auto, portrait or landscape. The key hashes the indexed file URI (renaming/moving a ROM may lose its override). Apply on returning to gameplay and when the menu opens; use existing configChanges to retain the game activity on rotation. Main library and TV are unaffected. Existing global shader filter is also accessible in-game and reapplied after a rendered frame on resume; HD mode retains priority. Android may override requested orientation in some multi-window/large-screen modes. Unit tests for resolution and ROM key separation; device rotation and shader changes remain to be tested. No changes to core or saves.
+
+
+## Genesis initial-world cache
+
+The bundled core is pinned to e06ebc4d2c3002a7189dc1e4242b5f80c381240b. It tracks
+host-only dirty pages so read-only generated world data does not require a full
+RAM comparison during each rewind capture. Byte-exact validation remains for
+modified pages; disk/state formats and SDK capabilities are unchanged. Native
+SDK, persistence, legacy, rewind, and a 32 MiB cache regression pass. Desktop
+capture timing is not an Android latency claim.
+
+Use a ROM built with `make GBAX=1` from Unholy’s Genesis intro-world branch.
+A new save prepares its eligible land routes while Birch presents Lotad.
+A continue rebuilds the disposable cache once; map entry uses prepared edits.
+World identity lives in the ROM’s standard save extension, independent from
+frontend savestates. Back up disposable tests consistently and verify cold
+route entry, revisits, save/load, rotation, 1×/3× and rewind on the device.
+No frontend setting is required to enable Genesis and no BIOS change is needed.
