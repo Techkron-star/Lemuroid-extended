@@ -1,0 +1,68 @@
+name: NebulaGBA experimental Android
+on:
+  push:
+    branches: ['feat/gbax-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nebulagba-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0 ndk;26.3.11579264 cmake;3.22.1'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Checkout exact validated GBAX SDK source
+        run: |
+          git clone --no-checkout https://github.com/Techkron-star/mgba-android-extended.git "$RUNNER_TEMP/gbax"
+          git -C "$RUNNER_TEMP/gbax" checkout --detach 4e03f51c4fb3ee53be4ee82f828785c79ddd14d6
+      - name: Compile GBAX Libretro ARM64
+        run: |
+          cmake -S "$RUNNER_TEMP/gbax" -B "$RUNNER_TEMP/gbax-build" \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/26.3.11579264/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23 \
+            -DBUILD_LIBRETRO=ON -DSKIP_LIBRARY=ON -DBUILD_QT=OFF -DBUILD_SDL=OFF \
+            -DBUILD_GL=OFF -DBUILD_GLES2=OFF -DBUILD_GLES3=OFF -DDISABLE_DEPS=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/gbax-build" --target mgba_libretro -j2
+          LIB="$(find "$RUNNER_TEMP/gbax-build" -name mgba_libretro.so -type f -print -quit)"
+          test -s "$LIB"
+          READELF="$ANDROID_HOME/ndk/26.3.11579264/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$READELF" -h "$LIB" | grep AArch64
+          "$READELF" --dyn-syms "$LIB" > "$RUNNER_TEMP/gbax-symbols.txt"
+          grep -w retro_load_game "$RUNNER_TEMP/gbax-symbols.txt"
+          grep -w retro_run "$RUNNER_TEMP/gbax-symbols.txt"
+          mkdir -p lemuroid-app/src/freeDynamic/jniLibs/arm64-v8a
+          cp "$LIB" lemuroid-app/src/freeDynamic/jniLibs/arm64-v8a/libgbax_libretro_android.so
+      - name: Build experimental Android frontend
+        run: |
+          chmod +x gradlew
+          ./gradlew :lemuroid-app:assembleFreeDynamicDebug --no-daemon
+      - name: Verify bundled GBAX core and package
+        run: |
+          APK="$(find lemuroid-app/build/outputs/apk/freeDynamic/debug -name '*.apk' -print -quit)"
+          test -s "$APK"
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libgbax_libretro_android.so'
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep "package: name='com.techkron.nebulagba.debug'"
+          mkdir -p artifacts
+          cp "$APK" artifacts/NebulaGBA-experimental-arm64.apk
+          sha256sum artifacts/NebulaGBA-experimental-arm64.apk > artifacts/NebulaGBA-experimental-arm64.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nebulagba-experimental-arm64
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7

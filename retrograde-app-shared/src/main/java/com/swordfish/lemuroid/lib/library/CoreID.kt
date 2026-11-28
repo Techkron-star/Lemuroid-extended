@@ -38,8 +38,8 @@ enum class CoreID(
     ),
     MGBA(
         "mgba",
-        "mGBA",
-        "libmgba_libretro_android.so",
+        "GBAX (mGBA)",
+        "libgbax_libretro_android.so",
     ),
     MUPEN64_PLUS_NEXT(
         "mupen64plus_next_gles3",
