@@ -26,7 +26,7 @@ internal class GbaPortableBackup(private val context: Context) {
     class DestinationNotEmpty : Exception()
     class WrongRom : Exception()
 
-    private data class Identity(val sha256: String, val crc32: String)
+    internal data class Identity(val sha256: String, val crc32: String, val sha1: String, val size: Long)
     private data class Target(val file: File, val limit: Long)
 
     private val directories = DirectoriesManager(context)
@@ -139,7 +139,7 @@ internal class GbaPortableBackup(private val context: Context) {
         return result
     }
 
-    private fun identify(game: Game): Identity {
+    internal fun identify(game: Game): Identity {
         require(game.systemId == SystemID.GBA.dbname)
         val uri = Uri.parse(game.fileUri)
         val source = context.contentResolver.openInputStream(uri) ?: error("ROM unavailable")
@@ -167,6 +167,7 @@ internal class GbaPortableBackup(private val context: Context) {
 
     private fun fingerprint(input: InputStream): Identity {
         val sha = MessageDigest.getInstance("SHA-256")
+        val sha1 = MessageDigest.getInstance("SHA-1")
         val crc = CRC32()
         val buffer = ByteArray(65536)
         var total = 0L
@@ -176,12 +177,15 @@ internal class GbaPortableBackup(private val context: Context) {
             total += n
             require(total <= 128L * MIB)
             sha.update(buffer, 0, n)
+            sha1.update(buffer, 0, n)
             crc.update(buffer, 0, n)
         }
         require(total >= 192)
         return Identity(
             sha.digest().joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 255) },
             "%08x".format(Locale.ROOT, crc.value),
+            sha1.digest().joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 255) },
+            total,
         )
     }
 

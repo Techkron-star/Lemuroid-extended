@@ -361,6 +361,7 @@ private fun GbaShortcutBar(
     }
     val showQuickSettings = remember { mutableStateOf(false) }
     val slotMode = remember { mutableStateOf<Boolean?>(null) }
+    val showCheats = remember { mutableStateOf(false) }
 
     Row(
         modifier = modifier,
@@ -479,6 +480,9 @@ private fun GbaShortcutBar(
                     )
                     DisplayFilterPreference()
                     GbaViewportPreferences()
+                    TextButton(onClick = { showQuickSettings.value = false; showCheats.value = true }) {
+                        Text(stringResource(AppR.string.gba_cheats_title))
+                    }
                     LemuroidSettingsSwitch(
                         title = { Text(stringResource(AppR.string.gba_show_performance)) },
                         state = showPerformance,
@@ -507,6 +511,13 @@ private fun GbaShortcutBar(
                 }
             }
         }
+    }
+
+    if (showCheats.value) {
+        com.swordfish.lemuroid.app.mobile.feature.game.cheats.GbaCheatDialog(
+            manager = viewModel.gbaCheats,
+            onDismiss = { showCheats.value = false },
+        )
     }
 
     slotMode.value?.let { saving ->

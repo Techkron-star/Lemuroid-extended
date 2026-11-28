@@ -1,0 +1,14 @@
+<resources>
+    <string name="gba_cheats_title">Trucos</string>
+    <string name="gba_cheats_warning">Haz una copia antes de activar trucos. Pueden modificar los guardados. Los códigos importados empiezan desactivados y se desactivan al volver a abrir la ROM.</string>
+    <string name="gba_cheats_search">Buscar para esta ROM</string>
+    <string name="gba_cheats_add">Añadir código</string>
+    <string name="gba_cheats_disable_all">Desactivar todos</string>
+    <string name="gba_cheats_none">No hay un catálogo exacto. Las ROM modificadas pueden requerir códigos manuales.</string>
+    <string name="gba_cheats_found">Códigos encontrados y añadidos sin activar. Fuente: Libretro database.</string>
+    <string name="gba_cheats_error">No se pudieron cargar o actualizar los trucos.</string>
+    <string name="gba_cheats_network_error">No se pudo consultar el catálogo.</string>
+    <string name="gba_cheats_remove">Eliminar</string>
+    <string name="gba_cheats_name">Nombre</string>
+    <string name="gba_cheats_code">Código (hexadecimal)</string>
+</resources>

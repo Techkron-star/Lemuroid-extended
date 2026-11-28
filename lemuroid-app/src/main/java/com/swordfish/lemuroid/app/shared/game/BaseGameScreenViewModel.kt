@@ -163,6 +163,9 @@ class BaseGameScreenViewModel(
             sideEffects,
         )
 
+    internal val gbaCheats = com.swordfish.lemuroid.app.mobile.feature.game.cheats.GbaCheatManager(
+        appContext, game, sharedPreferences, { retroGameView.retroGameView },
+    )
     private var pendingScreenshot: ByteArray? = null
     private var pendingSramExport: ByteArray? = null
     val exportBusy = MutableStateFlow(false)

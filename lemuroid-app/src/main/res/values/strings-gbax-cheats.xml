@@ -1,0 +1,14 @@
+<resources>
+    <string name="gba_cheats_title">Cheats</string>
+    <string name="gba_cheats_warning">Make a backup before enabling cheats. Codes can alter saves. Imported codes start disabled and all cheats reset when reopening the ROM.</string>
+    <string name="gba_cheats_search">Find for this ROM</string>
+    <string name="gba_cheats_add">Add code</string>
+    <string name="gba_cheats_disable_all">Disable all</string>
+    <string name="gba_cheats_none">No exact matching catalog found. ROM hacks may require manual codes.</string>
+    <string name="gba_cheats_found">Matching codes added (disabled). Source: Libretro database.</string>
+    <string name="gba_cheats_error">Could not load or update cheats.</string>
+    <string name="gba_cheats_network_error">Could not retrieve the catalog.</string>
+    <string name="gba_cheats_remove">Remove</string>
+    <string name="gba_cheats_name">Name</string>
+    <string name="gba_cheats_code">Code (hexadecimal)</string>
+</resources>
