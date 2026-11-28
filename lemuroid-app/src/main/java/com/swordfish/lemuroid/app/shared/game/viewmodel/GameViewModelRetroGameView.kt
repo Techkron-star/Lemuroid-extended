@@ -300,6 +300,21 @@ class GameViewModelRetroGameView(
         }
 
         owner.launchOnState(Lifecycle.State.RESUMED) {
+            // The game menu and global settings share the same shader preference.
+            // Wait for native rendering before updating the running GL view.
+            val view = retroGameViewFlow()
+            waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
+            view.shader =
+                ShaderChooser.getShaderForSystem(
+                    appContext,
+                    settingsManager.hdMode(),
+                    settingsManager.hdModeQuality(),
+                    settingsManager.screenFilter(),
+                    system,
+                )
+        }
+
+        owner.launchOnState(Lifecycle.State.RESUMED) {
             initializeRumbleFlow()
         }
     }

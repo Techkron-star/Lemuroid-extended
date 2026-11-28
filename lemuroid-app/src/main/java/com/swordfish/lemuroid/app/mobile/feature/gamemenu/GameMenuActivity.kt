@@ -50,6 +50,7 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
+import com.swordfish.lemuroid.app.shared.settings.GameOrientation
 import com.swordfish.lemuroid.common.kotlin.serializable
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
@@ -129,6 +130,7 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                         ?: emptyList(),
             )
 
+        GameOrientation.applyTo(this, gameMenuRequest.game)
         setContent {
             GameMenuScreen(gameMenuRequest)
         }

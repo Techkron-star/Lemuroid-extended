@@ -1,0 +1,9 @@
+<resources>
+    <string name="game_display_settings">Pantalla</string>
+    <string name="game_orientation_default">Orientación predeterminada de juegos</string>
+    <string name="game_orientation_rom">Orientación de este juego (al volver)</string>
+    <string name="game_orientation_auto">Automática (sensor)</string>
+    <string name="game_orientation_portrait">Vertical</string>
+    <string name="game_orientation_landscape">Horizontal</string>
+    <string name="game_orientation_inherit">Usar predeterminada</string>
+</resources>

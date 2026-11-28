@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.GameMenuActivity
+import com.swordfish.lemuroid.app.mobile.feature.settings.general.DisplayFilterPreference
+import com.swordfish.lemuroid.app.mobile.feature.settings.general.GameOrientationPreference
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.GbaFastForwardPreference
 import com.swordfish.lemuroid.app.shared.coreoptions.CoreOptionsPreferenceHelper
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
@@ -41,6 +43,10 @@ fun GameMenuCoreOptionsScreen(
         }
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        LemuroidSettingsGroup(title = { Text(stringResource(R.string.game_display_settings)) }) {
+            GameOrientationPreference(gameMenuRequest.game)
+            DisplayFilterPreference()
+        }
         if (gameMenuRequest.game.systemId == SystemID.GBA.dbname) {
             GbaFastForwardPreference()
         }
