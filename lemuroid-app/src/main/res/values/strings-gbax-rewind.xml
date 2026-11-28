@@ -1,9 +1,20 @@
 <resources>
     <string name="gba_rewind_budget">Rewind memory limit</string>
     <string name="gba_rewind_off">Off</string>
-    <string name="gba_rewind_hint">Experimental: stores up to 60 snapshots, approximately one per second at 1×. Tap rewind repeatedly to step back. Does not undo disk saves.</string>
+    <string name="gba_rewind_hint">Experimental: stores up to 21 snapshots, approximately one per second at 1×. Choose 5, 10 or 20 seconds. Does not undo disk saves.</string>
     <string name="gba_rewind_unavailable">Rewind unavailable: incompatible ROM identity, core or state.</string>
-    <string name="gba_rewind_step">Rewind one step</string>
+    <string name="gba_rewind_step">Rewind</string>
     <string name="gba_rewind_failed">Rewind failed; history cleared.</string>
-    <string name="gba_rewind_native_hint">Native GBAX: shares RAM pages and clears history on saves. 8 MiB uses 16 MiB; cannot rewind across persistent saves. Snapshot count is not exposed.</string>
+    <string name="gba_rewind_native_hint">Native GBAX: shares RAM pages and clears history on saves. 8 MiB uses 16 MiB; cannot rewind across persistent saves. Available history depends on memory and saves.</string>
+    <string name="gba_rewind_choose">How far back?</string>
+    <string name="gba_rewind_seconds">%1$d seconds</string>
+    <string name="gba_rewind_history_hint">The core rejects jumps without enough history. Allow history to accumulate at 1×.</string>
+    <string name="gba_rewind_not_enough">Not enough rewind history.</string>
+    <string name="gba_rewind_cancel">Cancel</string>
+    <string name="gba_ff_mute">Mute</string>
+    <string name="gba_ff_unmute">Unmute</string>
+    <string name="gba_ff_mute_setting">Mute during fast-forward</string>
+    <string name="gba_quick_save_short">Q.Save</string>
+    <string name="gba_quick_load_short">Q.Load</string>
+    <string name="gba_quick_save_failed">Quick state could not be saved.</string>
 </resources>

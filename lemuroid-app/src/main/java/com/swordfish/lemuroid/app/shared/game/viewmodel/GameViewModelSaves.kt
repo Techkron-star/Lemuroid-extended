@@ -170,6 +170,32 @@ class GameViewModelSaves(
         return retroGameView.unserializeState(saveState.state)
     }
 
+    suspend fun savePersistentQuickState() {
+        try {
+            val state = getCurrentSaveState() ?: error("No active core")
+            check(state.state.isNotEmpty()) { "Empty core state" }
+            statesManager.setQuickState(game, systemCoreConfig.coreID, state)
+            sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_saved))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) {
+            Timber.e(e, "Quick state capture/write failed")
+            sideEffects.showToast(appContext.getString(R.string.gba_quick_save_failed))
+        }
+    }
+
+    suspend fun loadPersistentQuickState() {
+        try {
+            val state = statesManager.getQuickState(game, systemCoreConfig.coreID)
+                ?: error("No readable quick state")
+            check(loadSaveState(state)) { "Core rejected quick state" }
+            sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_loaded))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) {
+            Timber.e(e, "Quick state load failed")
+            sideEffects.showToast(appContext.getString(R.string.game_toast_load_state_failed))
+        }
+    }
+
     fun saveQuickSave() {
         currentQuickSave = getCurrentSaveState()
         sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_saved))

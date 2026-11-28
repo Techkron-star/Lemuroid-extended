@@ -1,9 +1,20 @@
 <resources>
     <string name="gba_rewind_budget">Límite de memoria de rewind</string>
     <string name="gba_rewind_off">Desactivado</string>
-    <string name="gba_rewind_hint">Experimental: hasta 60 capturas, aproximadamente una por segundo a 1×. Pulsa varias veces para retroceder. No revierte guardados en disco.</string>
+    <string name="gba_rewind_hint">Experimental: hasta 21 capturas, aproximadamente una por segundo a 1×. Elige 5, 10 o 20 segundos. No revierte guardados en disco.</string>
     <string name="gba_rewind_unavailable">Rewind no disponible: identidad de ROM, núcleo o estado incompatible.</string>
-    <string name="gba_rewind_step">Retroceder un paso</string>
+    <string name="gba_rewind_step">Retroceder</string>
     <string name="gba_rewind_failed">Falló el rewind; se borró el historial.</string>
-    <string name="gba_rewind_native_hint">GBAX nativo: comparte páginas de RAM y descarta el historial al guardar. 8 MiB usa 16 MiB; no retrocede a través de guardados persistentes. No hay contador de estados disponible.</string>
+    <string name="gba_rewind_native_hint">GBAX nativo: comparte páginas de RAM y descarta el historial al guardar. 8 MiB usa 16 MiB; no retrocede a través de guardados persistentes. El historial depende de la memoria y los guardados.</string>
+    <string name="gba_rewind_choose">¿Cuánto tiempo deseas retroceder?</string>
+    <string name="gba_rewind_seconds">%1$d segundos</string>
+    <string name="gba_rewind_history_hint">El núcleo rechaza saltos sin historial suficiente. Acumula historial a 1×.</string>
+    <string name="gba_rewind_not_enough">Historial de retroceso insuficiente.</string>
+    <string name="gba_rewind_cancel">Cancelar</string>
+    <string name="gba_ff_mute">Silenciar</string>
+    <string name="gba_ff_unmute">Activar audio</string>
+    <string name="gba_ff_mute_setting">Silenciar durante fast-forward</string>
+    <string name="gba_quick_save_short">G. rápido</string>
+    <string name="gba_quick_load_short">C. rápida</string>
+    <string name="gba_quick_save_failed">No se pudo guardar el estado rápido.</string>
 </resources>

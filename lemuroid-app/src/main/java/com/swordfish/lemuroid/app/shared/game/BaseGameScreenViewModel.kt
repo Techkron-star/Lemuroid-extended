@@ -229,7 +229,10 @@ class BaseGameScreenViewModel(
                     lastBudget = budget
                 }
                 if (budget == 0 || loadingState.value || exportBusy.value || activeSpeed.value != 1 ||
-                    !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) continue
+                    !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    if (rewind.size > 0) clearRewind()
+                    continue
+                }
                 val view = retroGameView.retroGameView ?: continue
                 val started = SystemClock.elapsedRealtime()
                 val state = view.serializeState()
@@ -256,15 +259,19 @@ class BaseGameScreenViewModel(
         }
     }
 
-    fun rewindStep() {
+    fun rewindStep(seconds: Int) {
+        if (seconds !in listOf(5, 10, 20)) return
         if (!rewindEligibility || rewindBudget.value == 0 || loadingState.value || exportBusy.value || activeSpeed.value != 1) return
         val view = retroGameView.retroGameView ?: return
         if (nativeRewind.value) {
             touchControls.releaseGbaTouchControls()
-            nativeRewindCommand("step")
+            nativeRewindCommand(seconds.toString())
             return
         }
-        val state = rewind.pop(SystemClock.elapsedRealtime()) ?: return
+        val state = rewind.popSeconds(SystemClock.elapsedRealtime(), seconds) ?: run {
+            sideEffects.showToast(appContext.getString(R.string.gba_rewind_not_enough))
+            return
+        }
         rewindCount.value = rewind.size
         try {
             withLoading {
@@ -379,8 +386,14 @@ class BaseGameScreenViewModel(
     private val fastForward = FastForwardSession()
     private val activeSpeed = MutableStateFlow(1)
     val activeFastForwardSpeed = activeSpeed.asStateFlow()
+    private val muteFastForward = settingsManager.observeGbaMuteFastForward()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
+        if (system.id == SystemID.GBA) viewModelScope.launch {
+            combine(activeSpeed, muteFastForward) { speed, mute -> speed > 1 && mute }
+                .collect { muted -> retroGameView.retroGameView?.audioEnabled = !muted }
+        }
         viewModelScope.launch {
             gbaFastForwardSpeed.collect {
                 if (system.id == SystemID.GBA) applyFastForwardSpeed()
@@ -431,6 +444,7 @@ class BaseGameScreenViewModel(
         val (gameData, result) = retroGameView.createRetroView(context, lifecycle)
         fastForward.setLatched(result.frameSpeed > 1)
         activeSpeed.value = result.frameSpeed
+        if (system.id == SystemID.GBA) result.audioEnabled = !(result.frameSpeed > 1 && muteFastForward.value)
         viewModelScope.launch {
             gameData.quickSaveData?.let {
                 saves.restoreAutoSaveAsync(it)
@@ -501,6 +515,17 @@ class BaseGameScreenViewModel(
         withLoading {
             saves.loadSlot(index)
         }
+    }
+
+    suspend fun saveGbaQuickState() {
+        if (loadingState.value) return
+        withLoading { saves.savePersistentQuickState() }
+    }
+
+    suspend fun loadGbaQuickState() {
+        if (loadingState.value) return
+        clearRewind()
+        withLoading { saves.loadPersistentQuickState() }
     }
 
     fun saveQuickSave() {
