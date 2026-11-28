@@ -2,7 +2,8 @@
     <string name="gba_rewind_budget">Rewind memory limit</string>
     <string name="gba_rewind_off">Off</string>
     <string name="gba_rewind_hint">Experimental: stores up to 60 snapshots, approximately one per second at 1×. Tap rewind repeatedly to step back. Does not undo disk saves.</string>
-    <string name="gba_rewind_unavailable">Rewind unavailable for extended/large ROMs or expensive states. GBAX SAVX requires native rollback support.</string>
+    <string name="gba_rewind_unavailable">Rewind unavailable: incompatible ROM identity, core or state.</string>
     <string name="gba_rewind_step">Rewind one step</string>
     <string name="gba_rewind_failed">Rewind failed; history cleared.</string>
+    <string name="gba_rewind_native_hint">Native GBAX: shares RAM pages and clears history on saves. 8 MiB uses 16 MiB; cannot rewind across persistent saves. Snapshot count is not exposed.</string>
 </resources>

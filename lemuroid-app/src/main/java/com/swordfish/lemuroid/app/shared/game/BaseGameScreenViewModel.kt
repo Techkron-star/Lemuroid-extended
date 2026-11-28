@@ -47,6 +47,8 @@ import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
 import com.swordfish.libretrodroid.GLRetroView
+import com.swordfish.libretrodroid.Variable
+import kotlinx.coroutines.flow.combine
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.inputevents.InputEvent
@@ -171,30 +173,57 @@ class BaseGameScreenViewModel(
     val rewindAvailable = MutableStateFlow(false)
     val rewindBudget = settingsManager.observeGbaRewindBudget().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
     private var rewindEligibility = false
+    val nativeRewind = MutableStateFlow(false)
+    private var nativeCommand = false
+    private fun nativeRewindCommand(action: String) {
+        if (!nativeRewind.value) return
+        nativeCommand = !nativeCommand
+        retroGameView.retroGameView?.updateVariables(Variable("mgba_gbax_rewind_command", action + if (nativeCommand) "-a" else "-b"))
+    }
+    private fun nativeRewindBudget(value: Int) {
+        if (!nativeRewind.value) return
+        val budget = if (value == 8) 16 else value
+        retroGameView.retroGameView?.updateVariables(Variable("mgba_gbax_rewind_budget", budget.toString()))
+    }
 
     fun clearRewind() {
         rewind.clear()
         rewindCount.value = 0
+        nativeRewindCommand("clear")
     }
 
     private suspend fun recordRewind(owner: LifecycleOwner) {
         rewindAvailable.value = false
         rewindEligibility = false
         clearRewind()
+        nativeRewind.value = false
         try {
             val id = withContext(Dispatchers.IO) {
                 com.swordfish.lemuroid.app.mobile.feature.main.backups.GbaPortableBackup(appContext).identify(game)
             }
-            // Extended states have a fixed ~64 MiB envelope and SAVX generations
-            // are not rolled back by the core. Fail closed for marked or large ROMs.
-            rewindEligibility = !id.extended && id.size <= 32L * 1024 * 1024
+            retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
+            if (id.extended) {
+                val view = retroGameView.retroGameView ?: return
+                val options = view.getVariables().map { it.key }.toSet()
+                if (!options.containsAll(listOf("mgba_gbax_rewind_budget", "mgba_gbax_rewind_command"))) return
+                nativeRewind.value = true
+                rewindEligibility = true
+                rewindAvailable.value = true
+                nativeRewindCommand("clear")
+                combine(rewindBudget, activeFastForwardSpeed, loadingState, exportBusy) { budget, speed, loading, exporting ->
+                    if (speed == 1 && !loading && !exporting) budget else 0
+                }.collect { budget ->
+                    nativeRewindBudget(budget)
+                }
+                return
+            }
+            rewindEligibility = id.size <= 32L * 1024 * 1024
             rewindAvailable.value = rewindEligibility
             if (!rewindEligibility) return
-            retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
             var lastBudget = -1
             while (true) {
                 delay(1000)
-                val budget = rewindBudget.value
+                val budget = rewindBudget.value.coerceAtMost(32)
                 if (lastBudget != budget) {
                     clearRewind()
                     lastBudget = budget
@@ -220,13 +249,21 @@ class BaseGameScreenViewModel(
             rewindAvailable.value = false
             rewindEligibility = false
         } finally {
+            nativeRewindBudget(0)
             clearRewind()
+            nativeRewind.value = false
+            rewindAvailable.value = false
         }
     }
 
     fun rewindStep() {
         if (!rewindEligibility || rewindBudget.value == 0 || loadingState.value || exportBusy.value || activeSpeed.value != 1) return
         val view = retroGameView.retroGameView ?: return
+        if (nativeRewind.value) {
+            touchControls.releaseGbaTouchControls()
+            nativeRewindCommand("step")
+            return
+        }
         val state = rewind.pop(SystemClock.elapsedRealtime()) ?: return
         rewindCount.value = rewind.size
         try {
@@ -510,6 +547,7 @@ class BaseGameScreenViewModel(
 
     override fun onPause(owner: LifecycleOwner) {
         setFastForwardHeld(false)
+        nativeRewindBudget(0)
         clearRewind()
         super.onPause(owner)
     }
