@@ -23,6 +23,7 @@ import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
+import com.swordfish.lemuroid.app.shared.settings.GameOrientation
 import com.swordfish.lemuroid.common.longAnimationDuration
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
@@ -131,7 +132,15 @@ class BaseGameScreenViewModel(
             tilt,
             sideEffects,
             viewModelScope,
+            sharedPreferences,
+            if (system.id == SystemID.GBA) "touch_profile_${GameOrientation.romKey(game.fileUri)}" else null,
         )
+    val romTouchProfileEnabled = touchControls.romProfileEnabled
+
+    fun setRomTouchProfileEnabled(enabled: Boolean) {
+        touchControls.setRomProfileEnabled(enabled)
+    }
+
     private val saves =
         GameViewModelSaves(
             appContext,

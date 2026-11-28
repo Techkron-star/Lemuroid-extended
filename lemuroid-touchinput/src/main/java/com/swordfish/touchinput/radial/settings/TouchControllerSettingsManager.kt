@@ -8,11 +8,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.max
 import androidx.core.content.edit
 import com.swordfish.lemuroid.common.compose.pxToDp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import timber.log.Timber
@@ -30,6 +29,9 @@ class TouchControllerSettingsManager(private val sharedPreferences: SharedPrefer
         val marginX: Float = DEFAULT_MARGIN_X,
         val marginY: Float = DEFAULT_MARGIN_Y,
         val showExtraButtons: Boolean = true,
+        val opacity: Float = 1f,
+        val leftScale: Float? = null,
+        val rightScale: Float? = null,
     )
 
     private fun computeInsetsPaddings(
@@ -53,6 +55,7 @@ class TouchControllerSettingsManager(private val sharedPreferences: SharedPrefer
         orientation: Orientation,
         density: Density,
         insets: WindowInsets,
+        profile: String? = null,
     ): Flow<Settings> {
         val paddings = computeInsetsPaddings(density, insets)
         val horizontalPadding =
@@ -68,55 +71,44 @@ class TouchControllerSettingsManager(private val sharedPreferences: SharedPrefer
                 marginX = horizontalPadding.value / MAX_MARGINS,
                 marginY = verticalPadding.value / MAX_MARGINS,
             )
-        val settingsKey = getPreferenceString(touchControllerID, orientation)
-        val cachedStateFlow =
-            cachedSettings.getOrPut(settingsKey) {
-                val currentSettings =
-                    sharedPreferences.getString(settingsKey, null)
-                        ?.let { Json.decodeFromString(Settings.serializer(), it) }
-
-                MutableStateFlow(currentSettings)
-            }
-        return cachedStateFlow.map { it ?: defaultSettings }
+        val global = settingsFlow(getPreferenceString(touchControllerID, orientation))
+        if (profile == null) return global.map { it ?: defaultSettings }
+        val local = settingsFlow(getPreferenceString(touchControllerID, orientation, profile))
+        return combine(global, local) { inherited, override -> override ?: inherited ?: defaultSettings }
     }
+
+    private fun settingsFlow(key: String): MutableStateFlow<Settings?> =
+        cachedSettings.getOrPut(key) {
+            val settings = runCatching {
+                sharedPreferences.getString(key, null)
+                    ?.let { Json.decodeFromString(Settings.serializer(), it) }
+            }.onFailure { Timber.w(it, "Ignoring invalid touch settings") }.getOrNull()
+            MutableStateFlow(settings)
+        }
 
     suspend fun storeSettings(
         touchControllerID: TouchControllerID,
         orientation: Orientation,
         settings: Settings,
+        profile: String? = null,
     ) {
-        Timber.d("Updating touch settings for $touchControllerID at $orientation to $settings")
-        updateCachedSettings(touchControllerID, orientation, settings)
-        withContext(Dispatchers.IO) {
-            sharedPreferences.edit {
-                putString(
-                    getPreferenceString(touchControllerID, orientation),
-                    Json.encodeToString(Settings.serializer(), settings),
-                )
-            }
+        val key = getPreferenceString(touchControllerID, orientation, profile)
+        settingsFlow(key).value = settings
+        // SharedPreferences.apply updates the in-process value immediately and
+        // writes to disk asynchronously, preserving slider update order.
+        sharedPreferences.edit {
+            putString(key, Json.encodeToString(Settings.serializer(), settings))
         }
-    }
-
-    private fun updateCachedSettings(
-        touchControllerID: TouchControllerID,
-        orientation: Orientation,
-        settings: Settings?,
-    ) {
-        val cacheKey = getPreferenceString(touchControllerID, orientation)
-        val cacheFlow = cachedSettings.getOrPut(cacheKey) { MutableStateFlow(settings) }
-        cacheFlow.value = settings
     }
 
     suspend fun resetSettings(
         touchControllerID: TouchControllerID,
         orientation: Orientation,
+        profile: String? = null,
     ) {
-        updateCachedSettings(touchControllerID, orientation, null)
-        withContext(Dispatchers.IO) {
-            sharedPreferences.edit {
-                remove(getPreferenceString(touchControllerID, orientation))
-            }
-        }
+        val key = getPreferenceString(touchControllerID, orientation, profile)
+        settingsFlow(key).value = null
+        sharedPreferences.edit { remove(key) }
     }
 
     companion object {
@@ -135,7 +127,9 @@ class TouchControllerSettingsManager(private val sharedPreferences: SharedPrefer
     private fun getPreferenceString(
         controllerID: TouchControllerID,
         orientation: Orientation,
+        profile: String? = null,
     ): String {
-        return "touch_controller_settings_${controllerID}_${orientation.ordinal}"
+        val base = "touch_controller_settings_${controllerID}_${orientation.ordinal}"
+        return if (profile == null) base else "${base}_rom_$profile"
     }
 }

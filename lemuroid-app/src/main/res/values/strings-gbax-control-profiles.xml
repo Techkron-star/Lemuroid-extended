@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_controls_opacity">Touch controls opacity</string>
+    <string name="gba_controls_per_rom">Customize controls for this ROM</string>
+    <string name="gba_controls_left_scale">D-pad size</string>
+    <string name="gba_controls_right_scale">Action buttons size</string>
+</resources>

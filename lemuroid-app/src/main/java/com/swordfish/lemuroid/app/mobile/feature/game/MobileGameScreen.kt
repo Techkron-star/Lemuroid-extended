@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
@@ -200,12 +201,12 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
                         leftGamePad?.invoke(
                             this,
-                            Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD),
+                            Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD).alpha(touchControllerSettings.opacity.coerceIn(0.15f, 1f)),
                             touchControllerSettings,
                         )
                         rightGamePad?.invoke(
                             this,
-                            Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD),
+                            Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD).alpha(touchControllerSettings.opacity.coerceIn(0.15f, 1f)),
                             touchControllerSettings,
                         )
 
@@ -419,6 +420,7 @@ private fun MenuEditTouchControls(
                     Modifier
                         .fillMaxWidth()
                         .wrapContentHeight()
+                        .verticalScroll(rememberScrollState())
                         .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -427,7 +429,7 @@ private fun MenuEditTouchControls(
                         value = touchControllerSettings.scale,
                         onValueChange = {
                             viewModel.updateTouchControllerSettings(
-                                touchControllerSettings.copy(scale = it),
+                                touchControllerSettings.copy(scale = it, leftScale = null, rightScale = null),
                             )
                         },
                     )
@@ -452,7 +454,38 @@ private fun MenuEditTouchControls(
                         },
                     )
                 }
+                Text(stringResource(AppR.string.gba_controls_opacity))
+                Slider(
+                    value = touchControllerSettings.opacity.coerceIn(0.15f, 1f),
+                    valueRange = 0.15f..1f,
+                    onValueChange = {
+                        viewModel.updateTouchControllerSettings(touchControllerSettings.copy(opacity = it))
+                    },
+                )
                 if (controllerConfig.touchControllerID == TouchControllerID.GBA) {
+                    val perRom = viewModel.romTouchProfileEnabled.collectAsState(false).value
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(stringResource(AppR.string.gba_controls_per_rom), modifier = Modifier.weight(1f))
+                        Switch(checked = perRom, onCheckedChange = viewModel::setRomTouchProfileEnabled)
+                    }
+                    Text(stringResource(AppR.string.gba_controls_left_scale))
+                    Slider(
+                        value = touchControllerSettings.leftScale ?: touchControllerSettings.scale,
+                        onValueChange = {
+                            viewModel.updateTouchControllerSettings(touchControllerSettings.copy(leftScale = it))
+                        },
+                    )
+                    Text(stringResource(AppR.string.gba_controls_right_scale))
+                    Slider(
+                        value = touchControllerSettings.rightScale ?: touchControllerSettings.scale,
+                        onValueChange = {
+                            viewModel.updateTouchControllerSettings(touchControllerSettings.copy(rightScale = it))
+                        },
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
