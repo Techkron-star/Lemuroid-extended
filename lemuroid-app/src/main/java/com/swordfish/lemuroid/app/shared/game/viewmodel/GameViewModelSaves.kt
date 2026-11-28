@@ -17,6 +17,8 @@ import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
 import com.swordfish.libretrodroid.GLRetroView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import com.swordfish.lemuroid.common.kotlin.StateBytes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -52,27 +54,30 @@ class GameViewModelSaves(
         }
 
     suspend fun saveSlot(index: Int) {
-        getCurrentSaveState()?.let {
-            statesManager.setSlotSave(game, it, systemCoreConfig.coreID, index)
-            runCatching {
+        try {
+            val state = getCurrentSaveState() ?: error("No active core")
+            statesManager.setSlotSave(game, state, systemCoreConfig.coreID, index)
+            sideEffects.showToast(appContext.getString(R.string.gba_state_saved))
+            try {
                 takeScreenshotPreview(index)
-            }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { Timber.w(e, "State preview failed") }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            Timber.e(e, "Slot %d capture/write failed", index)
+            sideEffects.showToast(appContext.getString(R.string.gba_state_save_failed))
         }
     }
 
     suspend fun loadSlot(index: Int) {
         try {
-            statesManager.getSlotSave(game, systemCoreConfig.coreID, index)?.let {
-                val loaded =
-                    withContext(Dispatchers.IO) {
-                        loadSaveState(it)
-                    }
-
-                if (!loaded) {
-                    sideEffects.showToast(appContext.getString(R.string.game_toast_load_state_failed))
-                }
-            }
-        } catch (e: Throwable) {
+            val state = statesManager.getSlotSave(game, systemCoreConfig.coreID, index)
+                ?: error("Empty state slot")
+            check(loadSaveState(state)) { "Core rejected slot state" }
+            sideEffects.showToast(appContext.getString(R.string.gba_state_loaded))
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            Timber.e(e, "Slot %d read/restore failed", index)
             val errorMessageId =
                 when (e) {
                     is IncompatibleStateException -> R.string.error_message_incompatible_state
@@ -85,7 +90,11 @@ class GameViewModelSaves(
     suspend fun captureSaveSnapshot(useEmulationThread: Boolean): SaveSnapshot? {
         val retroGameView = retroGameView.retroGameView ?: return null
         val sramState = retroGameView.serializeSRAM(useEmulationThread)
-        val autoSaveState = if (isAutoSaveEnabled()) getCurrentSaveState(useEmulationThread) else null
+        // A failed optional state must not prevent saving battery SRAM.
+        val autoSaveState = if (isAutoSaveEnabled()) {
+            try { getCurrentSaveState(useEmulationThread) }
+            catch (e: Exception) { Timber.w(e, "Autosave capture failed"); null }
+        } else null
         return SaveSnapshot(sramState, autoSaveState)
     }
 
@@ -99,7 +108,11 @@ class GameViewModelSaves(
             snapshot.autoSave != null,
         )
         savesManager.setSaveRAM(game, snapshot.sram)
-        snapshot.autoSave?.let { statesManager.setAutoSave(game, systemCoreConfig.coreID, it) }
+        snapshot.autoSave?.let {
+            try { statesManager.setAutoSave(game, systemCoreConfig.coreID, it) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { Timber.e(e, "Autosave write failed; SRAM already saved") }
+        }
     }
 
     // On some cores unserialize fails with no reason. So we need to try multiple times.
@@ -124,8 +137,11 @@ class GameViewModelSaves(
             } else {
                 0
             }
+        val bytes = retroGameView.serializeState(useEmulationThread)
+        StateBytes.validate(bytes)
+        Timber.d("Captured state: core=%s bytes=%d", systemCoreConfig.coreID, bytes.size)
         return SaveState(
-            retroGameView.serializeState(useEmulationThread),
+            bytes,
             SaveState.Metadata(currentDisk, systemCoreConfig.statesVersion),
         )
     }
@@ -167,7 +183,10 @@ class GameViewModelSaves(
             retroGameView.changeDisk(saveState.metadata.diskIndex)
         }
 
-        return retroGameView.unserializeState(saveState.state)
+        StateBytes.validate(saveState.state)
+        val loaded = retroGameView.unserializeState(saveState.state)
+        Timber.d("Restore state: core=%s bytes=%d result=%s", systemCoreConfig.coreID, saveState.state.size, loaded)
+        return loaded
     }
 
     suspend fun savePersistentQuickState() {
@@ -197,12 +216,22 @@ class GameViewModelSaves(
     }
 
     fun saveQuickSave() {
-        currentQuickSave = getCurrentSaveState()
-        sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_saved))
+        try {
+            currentQuickSave = getCurrentSaveState() ?: error("No active core")
+            sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_saved))
+        } catch (e: Exception) {
+            Timber.e(e, "In-memory quick save failed")
+            sideEffects.showToast(appContext.getString(R.string.gba_state_save_failed))
+        }
     }
 
     fun loadQuickSave() {
-        loadSaveState(currentQuickSave ?: return)
-        sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_loaded))
+        try {
+            check(loadSaveState(currentQuickSave ?: error("No quick state"))) { "Core rejected quick state" }
+            sideEffects.showToast(appContext.getString(R.string.game_toast_quick_save_loaded))
+        } catch (e: Exception) {
+            Timber.e(e, "In-memory quick load failed")
+            sideEffects.showToast(appContext.getString(R.string.game_toast_load_state_failed))
+        }
     }
 }

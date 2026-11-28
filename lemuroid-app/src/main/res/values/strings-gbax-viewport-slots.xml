@@ -9,4 +9,7 @@
     <string name="gba_slot_empty">Empty</string>
     <string name="gba_slot_overwrite">Overwrite the existing state?</string>
     <string name="gba_slot_load_warning">Load this state? Unsaved progress will be lost.</string>
+    <string name="gba_state_saved">State saved.</string>
+    <string name="gba_state_loaded">State loaded.</string>
+    <string name="gba_state_save_failed">Could not save state. Check storage or core compatibility.</string>
 </resources>

@@ -9,4 +9,7 @@
     <string name="gba_slot_empty">Vacía</string>
     <string name="gba_slot_overwrite">¿Sobrescribir el estado existente?</string>
     <string name="gba_slot_load_warning">¿Cargar este estado? Se perderá el progreso no guardado.</string>
+    <string name="gba_state_saved">Estado guardado.</string>
+    <string name="gba_state_loaded">Estado cargado.</string>
+    <string name="gba_state_save_failed">No se pudo guardar el estado. Comprueba el almacenamiento o la compatibilidad del núcleo.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.lib.saves
 
-import com.swordfish.lemuroid.common.kotlin.readBytesUncompressedAtomic
+import com.swordfish.lemuroid.common.kotlin.readSaveStateBytesAtomic
+import com.swordfish.lemuroid.common.kotlin.StateBytes
 import com.swordfish.lemuroid.common.kotlin.readTextAtomic
 import com.swordfish.lemuroid.common.kotlin.runCatchingWithRetry
 import com.swordfish.lemuroid.common.kotlin.writeBytesCompressedAtomic
@@ -39,11 +40,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
     }
 
     suspend fun setQuickState(game: Game, coreID: CoreID, state: SaveState) = withContext(Dispatchers.IO) {
-        val name = "${game.fileName}.quick"
-        runCatchingWithRetry(FILE_ACCESS_RETRIES) {
-            writeStateToDisk(name, coreID.coreName, state.state)
-            writeMetadataToDisk(name, coreID.coreName, state.metadata)
-        }.getOrThrow()
+        setSaveState("${game.fileName}.quick", coreID.coreName, state)
     }
 
     suspend fun getAutoSaveInfo(
@@ -90,7 +87,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
             val saveFile = getStateFile(fileName, coreName)
             val metadataFile = getMetadataStateFile(fileName, coreName)
             if (saveFile.exists()) {
-                val byteArray = saveFile.readBytesUncompressedAtomic()
+                val byteArray = saveFile.readSaveStateBytesAtomic()
                 val stateMetadata =
                     runCatching {
                         Json.Default.decodeFromString(
@@ -102,7 +99,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
             } else {
                 null
             }
-        }.getOrNull()
+        }.getOrThrow()
     }
 
     private suspend fun setSaveState(
@@ -110,10 +107,11 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
         coreName: String,
         saveState: SaveState,
     ) {
+        StateBytes.validate(saveState.state)
         runCatchingWithRetry(FILE_ACCESS_RETRIES) {
             writeStateToDisk(fileName, coreName, saveState.state)
             writeMetadataToDisk(fileName, coreName, saveState.metadata)
-        }
+        }.getOrThrow()
     }
 
     private fun writeMetadataToDisk(

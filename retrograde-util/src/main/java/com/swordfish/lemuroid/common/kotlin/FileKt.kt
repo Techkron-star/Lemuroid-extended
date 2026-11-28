@@ -84,9 +84,14 @@ fun DocumentFile.isZipped() = type == "application/zip"
 private fun InputStream.uncompressedInputStream(): InputStream {
     val pb = PushbackInputStream(this, 2)
     val signature = ByteArray(2)
-    val len = pb.read(signature)
+    var len = 0
+    while (len < signature.size) {
+        val next = pb.read()
+        if (next < 0) break
+        signature[len++] = next.toByte()
+    }
     pb.unread(signature, 0, len)
-    return if (signature[0] == 0x1f.toByte() && signature[1] == 0x8b.toByte()) {
+    return if (len == 2 && signature[0] == 0x1f.toByte() && signature[1] == 0x8b.toByte()) {
         GZIPInputStream(pb, GZIP_INPUT_STREAM_BUFFER_SIZE)
     } else {
         pb
@@ -131,7 +136,7 @@ fun File.writeTextAtomic(text: String) {
     val atomicFile = AtomicFile(this)
     val outputStream = atomicFile.startWrite()
     try {
-        outputStream.writer().use { it.write(text) }
+        outputStream.write(text.toByteArray(Charsets.UTF_8))
         atomicFile.finishWrite(outputStream)
     } catch (e: Throwable) {
         atomicFile.failWrite(outputStream)
@@ -144,11 +149,13 @@ fun File.writeBytesCompressedAtomic(array: ByteArray) {
     val atomicFile = AtomicFile(this)
     val outputStream = atomicFile.startWrite()
     try {
-        ByteArrayInputStream(array).use { input ->
-            GZIPOutputStream(outputStream).use { usedOutput ->
-                input.copyTo(usedOutput)
-            }
+        // Close the compressor (including trailer and deflater), but leave
+        // AtomicFile's descriptor open for finishWrite to sync and commit.
+        val nonClosing = object : java.io.FilterOutputStream(outputStream) {
+            override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+            override fun close() = flush()
         }
+        GZIPOutputStream(nonClosing).use { it.write(array) }
         atomicFile.finishWrite(outputStream)
     } catch (e: Throwable) {
         atomicFile.failWrite(outputStream)
@@ -163,3 +170,9 @@ fun File.readBytesUncompressedAtomic(): ByteArray {
         readBytesUncompressedStream(input.uncompressedInputStream())
     }
 }
+
+/** State-specific reader: validates GBAX envelope size without double buffering. */
+fun File.readSaveStateBytesAtomic(): ByteArray =
+    AtomicFile(this).openRead().use { raw ->
+        raw.uncompressedInputStream().use { StateBytes.read(it) }
+    }
