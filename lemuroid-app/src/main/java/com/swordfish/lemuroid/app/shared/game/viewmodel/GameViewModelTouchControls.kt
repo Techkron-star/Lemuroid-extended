@@ -188,6 +188,19 @@ class GameViewModelTouchControls(
         releaseGbaTurbo()
     }
 
+    fun releaseGbaTouchControls() {
+        if (touchControlId.value != TouchControllerID.GBA) return
+        val view = retroGameView.retroGameView ?: return
+        listOf(
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B,
+            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+        ).forEach { view.sendKeyEvent(KeyEvent.ACTION_UP, it) }
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, 0f, 0f)
+        onMenuPressed(false)
+    }
+
     private fun releaseGbaTurbo() {
         if (touchControlId.value != TouchControllerID.GBA) return
         retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_X)
