@@ -28,6 +28,7 @@ import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.game.GameLoader
 import com.swordfish.lemuroid.lib.library.GameSystem
+import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
@@ -41,6 +42,9 @@ import gg.padkit.inputstate.InputState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -50,7 +54,7 @@ class BaseGameScreenViewModel(
     settingsManager: SettingsManager,
     inputDeviceManager: InputDeviceManager,
     controllerConfigsManager: ControllerConfigsManager,
-    system: GameSystem,
+    private val system: GameSystem,
     systemCoreConfig: SystemCoreConfig,
     sharedPreferences: SharedPreferences,
     savesManager: SavesManager,
@@ -143,11 +147,29 @@ class BaseGameScreenViewModel(
         )
 
     val loadingState = MutableStateFlow(false)
+    val gbaFastForwardSpeed = settingsManager.observeGbaFastForwardSpeed()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 3)
+    private val activeSpeed = MutableStateFlow(1)
+    val activeFastForwardSpeed = activeSpeed.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            gbaFastForwardSpeed.collect { speed ->
+                if (system.id == SystemID.GBA && activeSpeed.value > 1) {
+                    retroGameView.retroGameView?.frameSpeed = speed
+                    activeSpeed.value = speed
+                }
+            }
+        }
+    }
 
     private inline fun withLoading(block: () -> Unit) {
         loadingState.value = true
-        block()
-        loadingState.value = false
+        try {
+            block()
+        } finally {
+            loadingState.value = false
+        }
     }
 
     fun getGameState(): Flow<GameViewModelRetroGameView.GameState> {
@@ -182,6 +204,7 @@ class BaseGameScreenViewModel(
         lifecycle: LifecycleOwner,
     ): GLRetroView {
         val (gameData, result) = retroGameView.createRetroView(context, lifecycle)
+        activeSpeed.value = result.frameSpeed
         viewModelScope.launch {
             gameData.quickSaveData?.let {
                 saves.restoreAutoSaveAsync(it)
@@ -267,11 +290,18 @@ class BaseGameScreenViewModel(
         }
     }
 
-    fun toggleFastForward() {
-        Timber.d("Loading quick save")
+    fun setFastForward(enabled: Boolean) {
+        if (!system.fastForwardSupport) return
         retroGameView.retroGameView?.apply {
-            frameSpeed = if (frameSpeed == 1) 2 else 1
+            frameSpeed =
+                if (!enabled) 1 else if (system.id == SystemID.GBA) gbaFastForwardSpeed.value else 2
+            activeSpeed.value = frameSpeed
         }
+    }
+
+    fun toggleFastForward() {
+        val current = retroGameView.retroGameView?.frameSpeed ?: return
+        setFastForward(current == 1)
     }
 
     suspend fun reset() =

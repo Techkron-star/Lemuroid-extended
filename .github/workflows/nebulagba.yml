@@ -24,10 +24,10 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;34.0.0 ndk;26.3.11579264 cmake;3.22.1'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Checkout validated GBAX Libretro bridge
+      - name: Checkout GBAX Libretro turbo source
         run: |
           git clone --no-checkout https://github.com/Techkron-star/mgba-android-extended.git "$RUNNER_TEMP/gbax"
-          git -C "$RUNNER_TEMP/gbax" checkout --detach a0c908fc5ac175220ba2cf041518cf9c5b34ea35
+          git -C "$RUNNER_TEMP/gbax" checkout --detach d0d434fd10a014237d2901c71e6957d9ada6fd60
       - name: Compile GBAX Libretro ARM64
         run: |
           cmake -S "$RUNNER_TEMP/gbax" -B "$RUNNER_TEMP/gbax-build" \

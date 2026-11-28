@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_controls_title">Controles GBA</string>
+    <string name="gba_fast_forward_speed">Velocidad de aceleración</string>
+    <string name="gba_extra_buttons">Botones adicionales GBA</string>
+    <string name="gba_save_slot_one">Guardar 1</string>
+    <string name="gba_load_slot_one">Cargar 1</string>
+</resources>

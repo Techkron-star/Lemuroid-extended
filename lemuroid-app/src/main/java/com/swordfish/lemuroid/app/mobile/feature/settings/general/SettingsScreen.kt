@@ -54,6 +54,9 @@ fun SettingsScreen(
             scanInProgress = scanInProgress,
         )
         GeneralSettings()
+        LemuroidCardSettingsGroup(title = { Text(text = stringResource(R.string.gba_controls_title)) }) {
+            GbaFastForwardPreference()
+        }
         InputSettings(navController = navController)
         MiscSettings(
             indexingInProgress = indexingInProgress,
@@ -231,4 +234,19 @@ private fun RomsSettings(
             )
         }
     }
+}
+
+@Composable
+fun GbaFastForwardPreference() {
+    val speeds = (2..8).map { it.toString() }
+    LemuroidSettingsList(
+        title = { Text(text = stringResource(R.string.gba_fast_forward_speed)) },
+        items = speeds.map { "$it×" },
+        state =
+            indexPreferenceState(
+                R.string.pref_key_gba_fast_forward_speed,
+                "3",
+                speeds,
+            ),
+    )
 }

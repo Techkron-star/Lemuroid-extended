@@ -20,6 +20,11 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
 
     suspend fun autoSave() = booleanPreference(R.string.pref_key_autosave, true)
 
+    fun observeGbaFastForwardSpeed() =
+        sharedPreferences.getString(getString(R.string.pref_key_gba_fast_forward_speed), "3")
+            .asFlow()
+            .map { it.toIntOrNull()?.takeIf { speed -> speed in 2..8 } ?: 3 }
+
     suspend fun hapticFeedbackMode() = stringPreference(R.string.pref_key_haptic_feedback_mode, "press")
 
     suspend fun lowLatencyAudio() = booleanPreference(R.string.pref_key_low_latency_audio, false)

@@ -47,16 +47,27 @@ fun PadKitScope.GBARight(
         modifier = modifier,
         primaryDial = {
             LemuroidControlFaceButtons(
-                rotationInDegrees = -30f,
+                rotationInDegrees = if (settings.showExtraButtons) 0f else -30f,
                 ids =
-                    persistentListOf(
-                        Id.Key(KeyEvent.KEYCODE_BUTTON_A),
-                        Id.Key(KeyEvent.KEYCODE_BUTTON_B),
-                    ),
+                    if (settings.showExtraButtons) {
+                        persistentListOf(
+                            Id.Key(KeyEvent.KEYCODE_BUTTON_A),
+                            Id.Key(KeyEvent.KEYCODE_BUTTON_B),
+                            Id.Key(KeyEvent.KEYCODE_BUTTON_Y),
+                            Id.Key(KeyEvent.KEYCODE_BUTTON_X),
+                        )
+                    } else {
+                        persistentListOf(
+                            Id.Key(KeyEvent.KEYCODE_BUTTON_A),
+                            Id.Key(KeyEvent.KEYCODE_BUTTON_B),
+                        )
+                    },
                 idsForegrounds =
                     persistentMapOf<Id.Key, @Composable (State<Boolean>) -> Unit>(
                         Id.Key(KeyEvent.KEYCODE_BUTTON_A) to { LemuroidButtonForeground(pressed = it, label = "A") },
                         Id.Key(KeyEvent.KEYCODE_BUTTON_B) to { LemuroidButtonForeground(pressed = it, label = "B") },
+                        Id.Key(KeyEvent.KEYCODE_BUTTON_X) to { LemuroidButtonForeground(pressed = it, label = "TA") },
+                        Id.Key(KeyEvent.KEYCODE_BUTTON_Y) to { LemuroidButtonForeground(pressed = it, label = "TB") },
                     ),
             )
         },
