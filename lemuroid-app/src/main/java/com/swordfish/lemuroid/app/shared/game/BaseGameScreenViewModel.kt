@@ -156,6 +156,10 @@ class BaseGameScreenViewModel(
         )
 
     val loadingState = MutableStateFlow(false)
+    val gbaViewportMode = settingsManager.observeGbaViewportMode().stateIn(viewModelScope, SharingStarted.Eagerly, "fit")
+    val gbaViewportScale = settingsManager.observeGbaViewportScale().stateIn(viewModelScope, SharingStarted.Eagerly, 100)
+
+    suspend fun getStateSlots() = saves.getStateSlots()
     val gbaFastForwardSpeed = settingsManager.observeGbaFastForwardSpeed()
         .stateIn(viewModelScope, SharingStarted.Eagerly, 3)
     private val fastForward = FastForwardSession()
