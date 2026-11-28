@@ -1,4 +1,4 @@
-name: NebulaGBA experimental Android
+name: Racoon GBA experimental Android
 on:
   push:
     branches: ['feat/gbax-*', 'fix/gbax-*']
@@ -58,11 +58,11 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep "package: name='com.techkron.nebulagba.debug'"
           mkdir -p artifacts
-          cp "$APK" artifacts/NebulaGBA-experimental-arm64.apk
-          sha256sum artifacts/NebulaGBA-experimental-arm64.apk > artifacts/NebulaGBA-experimental-arm64.apk.sha256
+          cp "$APK" artifacts/Racoon-GBA-experimental-arm64.apk
+          sha256sum artifacts/Racoon-GBA-experimental-arm64.apk > artifacts/Racoon-GBA-experimental-arm64.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: nebulagba-experimental-arm64
+          name: racoon-gba-experimental-arm64
           path: artifacts/
           if-no-files-found: error
           retention-days: 7
