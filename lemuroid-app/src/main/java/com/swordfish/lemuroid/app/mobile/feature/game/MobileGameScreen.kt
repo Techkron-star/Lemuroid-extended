@@ -354,6 +354,7 @@ private fun GbaShortcutBar(
     val currentSpeed = viewModel.activeFastForwardSpeed.collectAsState().value
     val exportBusy = viewModel.exportBusy.collectAsState().value
     val rewindAvailable = viewModel.rewindAvailable.collectAsState().value
+    val nativeRewind = viewModel.nativeRewind.collectAsState().value
     val rewindCount = viewModel.rewindCount.collectAsState().value
     val rewindBudget = viewModel.rewindBudget.collectAsState().value
     val showSpeedButton = booleanPreferenceState("gba_show_fast_forward_button_v1", true)
@@ -383,8 +384,8 @@ private fun GbaShortcutBar(
         }
         if (rewindAvailable && rewindBudget > 0) {
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)) {
-                TextButton(enabled = rewindCount > 0 && currentSpeed == 1 && !exportBusy, onClick = viewModel::rewindStep) {
-                    Text("↶ $rewindCount")
+                TextButton(enabled = (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = viewModel::rewindStep) {
+                    Text(if (nativeRewind) "↶" else "↶ $rewindCount")
                 }
             }
         }
@@ -492,11 +493,11 @@ private fun GbaShortcutBar(
                     GbaViewportPreferences()
                     LemuroidSettingsList(
                         title = { Text(stringResource(AppR.string.gba_rewind_budget)) },
-                        items = listOf(stringResource(AppR.string.gba_rewind_off), "8 MiB", "16 MiB", "32 MiB"),
-                        state = indexPreferenceState("gba_rewind_budget_v1", "0", listOf("0", "8", "16", "32")),
+                        items = listOf(stringResource(AppR.string.gba_rewind_off), "8 MiB", "16 MiB", "32 MiB", "64 MiB", "96 MiB"),
+                        state = indexPreferenceState("gba_rewind_budget_v1", "0", listOf("0", "8", "16", "32", "64", "96")),
                     )
-                    Text(stringResource(if (rewindAvailable) AppR.string.gba_rewind_hint else AppR.string.gba_rewind_unavailable), style = MaterialTheme.typography.bodySmall)
-                    TextButton(enabled = rewindAvailable && rewindBudget > 0 && rewindCount > 0 && currentSpeed == 1 && !exportBusy, onClick = { showQuickSettings.value = false; viewModel.rewindStep() }) {
+                    Text(stringResource(when { nativeRewind -> AppR.string.gba_rewind_native_hint; rewindAvailable -> AppR.string.gba_rewind_hint; else -> AppR.string.gba_rewind_unavailable }), style = MaterialTheme.typography.bodySmall)
+                    TextButton(enabled = rewindAvailable && rewindBudget > 0 && (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = { showQuickSettings.value = false; viewModel.rewindStep() }) {
                         Text(stringResource(AppR.string.gba_rewind_step))
                     }
                     TextButton(onClick = { showQuickSettings.value = false; showCheats.value = true }) {
