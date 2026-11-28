@@ -1,0 +1,9 @@
+<resources>
+    <string name="game_display_settings">Display</string>
+    <string name="game_orientation_default">Default game orientation</string>
+    <string name="game_orientation_rom">Orientation for this game (apply on return)</string>
+    <string name="game_orientation_auto">Automatic (sensor)</string>
+    <string name="game_orientation_portrait">Portrait</string>
+    <string name="game_orientation_landscape">Landscape</string>
+    <string name="game_orientation_inherit">Use default</string>
+</resources>
