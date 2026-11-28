@@ -1,6 +1,14 @@
 package com.swordfish.lemuroid.app.shared.game
 
 import android.content.Context
+import android.net.Uri
+import android.graphics.Bitmap
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.common.graphics.takeScreenshot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import java.io.ByteArrayOutputStream
 import android.content.SharedPreferences
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -154,6 +162,93 @@ class BaseGameScreenViewModel(
             statesPreviewManager,
             sideEffects,
         )
+
+    private var pendingScreenshot: ByteArray? = null
+    private var pendingSramExport: ByteArray? = null
+    val exportBusy = MutableStateFlow(false)
+
+    fun prepareScreenshot(onReady: (String) -> Unit) {
+        if (exportBusy.value || loadingState.value) return
+        exportBusy.value = true
+        viewModelScope.launch {
+            try {
+                val view = retroGameView.retroGameView ?: error("Game not ready")
+                val bitmap = view.takeScreenshot(960, 2) ?: error("Screenshot unavailable")
+                pendingScreenshot = try {
+                    withContext(Dispatchers.IO) {
+                        ByteArrayOutputStream().use { stream ->
+                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                            stream.toByteArray()
+                        }
+                    }
+                } finally {
+                    bitmap.recycle()
+                }
+                onReady("NebulaGBA_${System.currentTimeMillis()}.png")
+            } catch (e: CancellationException) {
+                pendingScreenshot = null
+                throw e
+            } catch (e: Exception) {
+                pendingScreenshot = null
+                exportBusy.value = false
+                Timber.w(e, "Screenshot export failed")
+                sideEffects.showToast(appContext.getString(R.string.gba_export_failed))
+            }
+        }
+    }
+
+    fun prepareSramExport(onReady: (String) -> Unit) {
+        if (exportBusy.value || loadingState.value) return
+        exportBusy.value = true
+        viewModelScope.launch {
+            try {
+                val view = retroGameView.retroGameView ?: error("Game not ready")
+                // Snapshot the running core before opening the Android file picker.
+                // This exports standard battery SRAM only, not GBAX SAVX sidecars.
+                val bytes = view.serializeSRAM()
+                check(bytes.isNotEmpty())
+                pendingSramExport = bytes
+                onReady("${romExportName}.sav")
+            } catch (e: CancellationException) {
+                pendingSramExport = null
+                throw e
+            } catch (e: Exception) {
+                pendingSramExport = null
+                exportBusy.value = false
+                Timber.w(e, "SRAM export failed")
+                sideEffects.showToast(appContext.getString(R.string.gba_export_failed))
+            }
+        }
+    }
+
+    private val romExportName = game.fileName.substringBeforeLast('.').ifBlank { "NebulaGBA" }
+
+    fun finishFileExport(uri: Uri?, screenshot: Boolean) {
+        val bytes = if (screenshot) pendingScreenshot else pendingSramExport
+        if (screenshot) pendingScreenshot = null else pendingSramExport = null
+        if (uri == null) {
+            exportBusy.value = false
+            return
+        }
+        viewModelScope.launch {
+            try {
+                checkNotNull(bytes)
+                withContext(Dispatchers.IO) {
+                    val stream = appContext.contentResolver.openOutputStream(uri, "wt")
+                        ?: error("Cannot open destination")
+                    stream.use { it.write(bytes) }
+                }
+                sideEffects.showToast(appContext.getString(R.string.gba_export_success))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "File export failed")
+                sideEffects.showToast(appContext.getString(R.string.gba_export_failed))
+            } finally {
+                exportBusy.value = false
+            }
+        }
+    }
 
     val loadingState = MutableStateFlow(false)
     val gbaViewportMode = settingsManager.observeGbaViewportMode().stateIn(viewModelScope, SharingStarted.Eagerly, "fit")

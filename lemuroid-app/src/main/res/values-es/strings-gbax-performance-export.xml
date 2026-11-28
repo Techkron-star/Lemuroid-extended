@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_show_performance">Mostrar FPS de renderizado</string>
+    <string name="gba_performance_readout">GL %1$s FPS · Objetivo %2$d×</string>
+    <string name="gba_capture_png">Capturar juego (PNG)</string>
+    <string name="gba_export_sram">Exportar guardado de batería (.sav)</string>
+    <string name="gba_export_sram_hint">Solo exporta SRAM estándar. No incluye datos SAVX extendidos de GBAX ni estados guardados.</string>
+    <string name="gba_export_success">Archivo exportado.</string>
+    <string name="gba_export_failed">No se pudo exportar el archivo.</string>
+</resources>
