@@ -99,12 +99,12 @@ android {
             isMinifyEnabled = true
             signingConfig = signingConfigs["release"]
             proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
-            resValue("string", "lemuroid_name", "NebulaGBA")
+            resValue("string", "lemuroid_name", "Racoon GBA")
         }
         getByName("debug") {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-DEBUG"
-            resValue("string", "lemuroid_name", "NebulaGBA (Experimental)")
+            resValue("string", "lemuroid_name", "Racoon GBA")
         }
     }
 
