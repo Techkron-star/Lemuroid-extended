@@ -576,6 +576,16 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
+                                        "mgba_gbax_cpu",
+                                        R.string.setting_gbax_cpu,
+                                        arrayListOf(
+                                            ExposedSetting.Value("1", R.string.value_gbax_cpu_1),
+                                            ExposedSetting.Value("2", R.string.value_gbax_cpu_2),
+                                            ExposedSetting.Value("4", R.string.value_gbax_cpu_4),
+                                            ExposedSetting.Value("8", R.string.value_gbax_cpu_8),
+                                        ),
+                                    ),
+                                    ExposedSetting(
                                         "mgba_solar_sensor_level",
                                         R.string.setting_mgba_solar_sensor_level,
                                     ),

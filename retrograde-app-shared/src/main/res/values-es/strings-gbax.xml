@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_gbax_cpu">Perfil de cálculo GBAX (requiere reiniciar)</string>
+    <string name="value_gbax_cpu_1">Original (1×)</string>
+    <string name="value_gbax_cpu_2">Mejorado (2×)</string>
+    <string name="value_gbax_cpu_4">Turbo (4×)</string>
+    <string name="value_gbax_cpu_8">Extremo (8×)</string>
+</resources>
