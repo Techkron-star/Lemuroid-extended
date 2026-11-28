@@ -27,6 +27,9 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
             .asFlow()
             .map { it.toIntOrNull()?.takeIf { speed -> speed in 2..8 } ?: 3 }
 
+    fun observeGbaMuteFastForward() =
+        sharedPreferences.getBoolean("gba_mute_fast_forward_v1", false).asFlow()
+
     fun observeGbaRewindBudget() =
         sharedPreferences.getString("gba_rewind_budget_v1", "0").asFlow()
             .map { it.toIntOrNull()?.takeIf { mb -> mb in listOf(0, 8, 16, 32, 64, 96) } ?: 0 }

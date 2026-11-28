@@ -13,7 +13,7 @@ internal class RewindBuffer {
             clear()
             return
         }
-        while (history.isNotEmpty() && (bytes + state.size > budget || history.size >= 60)) {
+        while (history.isNotEmpty() && (bytes + state.size > budget || history.size >= 21)) {
             bytes -= history.removeFirst().data.size
         }
         history.addLast(Snapshot(state, time))
@@ -27,6 +27,22 @@ internal class RewindBuffer {
         }
         val snapshot = history.removeLastOrNull() ?: return null
         bytes -= snapshot.data.size
+        return snapshot.data
+    }
+
+    /** At 1x, choose a sample no more than one sampling interval newer than the target. */
+    fun popSeconds(now: Long, seconds: Int): ByteArray? {
+        require(seconds in listOf(5, 10, 20))
+        val target = now - seconds * 1000L
+        val chosen = history.indexOfFirst { it.time >= target }
+        if (chosen < 0 || history[chosen].time - target > 1100L) return null
+        while (history.lastIndex > chosen) bytes -= history.removeLast().data.size
+        val snapshot = history.last()
+        // Rebase older samples so repeated jumps refer to restored emulated time.
+        val offset = now - snapshot.time
+        val rebased = history.map { it.copy(time = it.time + offset) }
+        history.clear()
+        history.addAll(rebased)
         return snapshot.data
     }
 

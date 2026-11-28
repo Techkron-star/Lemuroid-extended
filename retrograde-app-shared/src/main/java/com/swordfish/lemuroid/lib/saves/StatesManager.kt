@@ -34,6 +34,18 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
         setSaveState(getSlotSaveFileName(game, index), coreID.coreName, saveState)
     }
 
+    suspend fun getQuickState(game: Game, coreID: CoreID): SaveState? = withContext(Dispatchers.IO) {
+        getSaveState("${game.fileName}.quick", coreID.coreName)
+    }
+
+    suspend fun setQuickState(game: Game, coreID: CoreID, state: SaveState) = withContext(Dispatchers.IO) {
+        val name = "${game.fileName}.quick"
+        runCatchingWithRetry(FILE_ACCESS_RETRIES) {
+            writeStateToDisk(name, coreID.coreName, state.state)
+            writeMetadataToDisk(name, coreID.coreName, state.metadata)
+        }.getOrThrow()
+    }
+
     suspend fun getAutoSaveInfo(
         game: Game,
         coreID: CoreID,

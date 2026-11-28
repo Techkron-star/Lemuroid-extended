@@ -18,10 +18,17 @@ class RewindBufferTest {
     @Test fun clearsOversizedStateAndBoundsCount() {
         val b = RewindBuffer()
         repeat(100) { b.offer(byteArrayOf(1), 1000, it * 1000L) }
-        assertEquals(60, b.size)
+        assertEquals(21, b.size)
         b.offer(ByteArray(5), 4, 100000)
         assertEquals(0, b.size)
         assertEquals(0L, b.usedBytes)
+    }
+    @Test fun timedJumpsRejectShortHistoryAndDiscardFuture() {
+        val b = RewindBuffer()
+        repeat(21) { b.offer(byteArrayOf(it.toByte()), 1000, it * 1000L) }
+        assertEquals(15, b.popSeconds(20000L, 5)?.first()?.toInt())
+        assertEquals(5, b.popSeconds(20000L, 10)?.first()?.toInt())
+        assertNull(b.popSeconds(20000L, 20))
     }
     @Test fun skipsRecentSnapshot() {
         val b = RewindBuffer()

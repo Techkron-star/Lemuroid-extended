@@ -366,6 +366,8 @@ private fun GbaShortcutBar(
     val showQuickSettings = remember { mutableStateOf(false) }
     val slotMode = remember { mutableStateOf<Boolean?>(null) }
     val showCheats = remember { mutableStateOf(false) }
+    val showRewind = remember { mutableStateOf(false) }
+    val muteFastForward = booleanPreferenceState("gba_mute_fast_forward_v1", false)
 
     Row(
         modifier = modifier,
@@ -377,14 +379,14 @@ private fun GbaShortcutBar(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             ) {
-                TextButton(onClick = { slotMode.value = true }) {
-                    Text(stringResource(AppR.string.game_menu_save))
+                TextButton(onClick = { scope.launch { viewModel.saveGbaQuickState() } }) {
+                    Text(stringResource(AppR.string.gba_quick_save_short))
                 }
             }
         }
         if (rewindAvailable && rewindBudget > 0) {
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)) {
-                TextButton(enabled = (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = viewModel::rewindStep) {
+                TextButton(enabled = (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = { showRewind.value = true }) {
                     Text(if (nativeRewind) "↶" else "↶ $rewindCount")
                 }
             }
@@ -427,13 +429,18 @@ private fun GbaShortcutBar(
                 }
             }
         }
+        if (currentSpeed > 1) {
+            TextButton(onClick = { muteFastForward.value = !muteFastForward.value }) {
+                Text(stringResource(if (muteFastForward.value) AppR.string.gba_ff_unmute else AppR.string.gba_ff_mute))
+            }
+        }
         if (showSaveShortcuts) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             ) {
-                TextButton(onClick = { slotMode.value = false }) {
-                    Text(stringResource(AppR.string.game_menu_load))
+                TextButton(onClick = { scope.launch { viewModel.loadGbaQuickState() } }) {
+                    Text(stringResource(AppR.string.gba_quick_load_short))
                 }
             }
         }
@@ -467,6 +474,10 @@ private fun GbaShortcutBar(
                     }
                     GbaFastForwardPreference()
                     LemuroidSettingsSwitch(
+                        title = { Text(stringResource(AppR.string.gba_ff_mute_setting)) },
+                        state = muteFastForward,
+                    )
+                    LemuroidSettingsSwitch(
                         title = { Text(stringResource(AppR.string.gba_hold_fast_forward)) },
                         state = holdSpeedButton,
                     )
@@ -497,7 +508,7 @@ private fun GbaShortcutBar(
                         state = indexPreferenceState("gba_rewind_budget_v1", "0", listOf("0", "8", "16", "32", "64", "96")),
                     )
                     Text(stringResource(when { nativeRewind -> AppR.string.gba_rewind_native_hint; rewindAvailable -> AppR.string.gba_rewind_hint; else -> AppR.string.gba_rewind_unavailable }), style = MaterialTheme.typography.bodySmall)
-                    TextButton(enabled = rewindAvailable && rewindBudget > 0 && (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = { showQuickSettings.value = false; viewModel.rewindStep() }) {
+                    TextButton(enabled = rewindAvailable && rewindBudget > 0 && (nativeRewind || rewindCount > 0) && currentSpeed == 1 && !exportBusy, onClick = { showQuickSettings.value = false; showRewind.value = true }) {
                         Text(stringResource(AppR.string.gba_rewind_step))
                     }
                     TextButton(onClick = { showQuickSettings.value = false; showCheats.value = true }) {
@@ -527,6 +538,28 @@ private fun GbaShortcutBar(
                         onClick = { showQuickSettings.value = false },
                     ) {
                         Text(stringResource(R.string.touch_customize_button_done))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showRewind.value) {
+        Dialog(onDismissRequest = { showRewind.value = false }) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(AppR.string.gba_rewind_step), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(AppR.string.gba_rewind_choose))
+                    listOf(5, 10, 20).forEach { seconds ->
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = rewindAvailable && rewindBudget > 0 && currentSpeed == 1 && !exportBusy && (nativeRewind || rewindCount >= seconds),
+                            onClick = { showRewind.value = false; viewModel.rewindStep(seconds) },
+                        ) { Text(stringResource(AppR.string.gba_rewind_seconds, seconds)) }
+                    }
+                    if (nativeRewind) Text(stringResource(AppR.string.gba_rewind_history_hint), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { showRewind.value = false }, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(AppR.string.gba_rewind_cancel))
                     }
                 }
             }
