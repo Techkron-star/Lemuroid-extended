@@ -614,13 +614,6 @@ data class GameSystem(
                                     ExposedSetting(
                                         "mgba_frameskip",
                                         R.string.setting_mgba_frameskip,
-                                        arrayListOf(
-                                            ExposedSetting.Value(
-                                                "disabled",
-                                                R.string.value_mgba_frameskip_disabled,
-                                            ),
-                                            ExposedSetting.Value("auto", R.string.value_mgba_frameskip_auto),
-                                        ),
                                     ),
                                     ExposedSetting(
                                         "mgba_color_correction",

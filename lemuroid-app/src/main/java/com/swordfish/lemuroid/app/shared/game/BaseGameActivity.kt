@@ -171,6 +171,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         return coreOptions
             .firstOrNull { it.variable.key == exposedSetting.key }
             ?.let { LemuroidCoreOption(exposedSetting, it) }
+            ?.takeIf { it.getEntriesValues().isNotEmpty() }
     }
 
     private fun displayOptionsDialog(

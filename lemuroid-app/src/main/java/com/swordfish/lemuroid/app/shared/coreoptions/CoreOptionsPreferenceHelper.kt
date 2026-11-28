@@ -69,6 +69,7 @@ object CoreOptionsPreferenceHelper {
         systemID: String,
     ) {
         options
+            .filter { it.getEntriesValues().isNotEmpty() }
             .map { convertToPreference(context, it, systemID) }
             .forEach { preferenceGroup.addPreference(it) }
     }
@@ -95,7 +96,7 @@ object CoreOptionsPreferenceHelper {
         preference.title = it.getDisplayName(context)
         preference.entries = it.getEntries(context).toTypedArray()
         preference.entryValues = it.getEntriesValues().toTypedArray()
-        preference.setDefaultValue(it.getCurrentValue())
+        preference.setDefaultValue(it.getEntriesValues()[it.getCurrentIndex()])
         preference.setValueIndex(it.getCurrentIndex())
         preference.summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
         preference.isIconSpaceReserved = false

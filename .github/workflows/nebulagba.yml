@@ -49,7 +49,7 @@ jobs:
       - name: Build experimental Android frontend
         run: |
           chmod +x gradlew
-          ./gradlew :lemuroid-app:assembleFreeDynamicDebug --no-daemon
+          ./gradlew :lemuroid-app:testFreeDynamicDebugUnitTest :lemuroid-app:assembleFreeDynamicDebug --no-daemon
       - name: Verify bundled GBAX core and package
         run: |
           APK="$(find lemuroid-app/build/outputs/apk/freeDynamic/debug -name '*.apk' -print -quit)"
