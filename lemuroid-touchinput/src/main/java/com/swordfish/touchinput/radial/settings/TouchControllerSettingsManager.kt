@@ -32,6 +32,8 @@ class TouchControllerSettingsManager(private val sharedPreferences: SharedPrefer
         val opacity: Float = 1f,
         val leftScale: Float? = null,
         val rightScale: Float? = null,
+        val freeLayout: Boolean = false,
+        val freeButtons: Map<String, FreeButtonPlacement> = emptyMap(),
     )
 
     private fun computeInsetsPaddings(

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -68,6 +69,7 @@ import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.touchinput.controller.R
 import com.swordfish.touchinput.radial.LemuroidPadTheme
+import com.swordfish.touchinput.radial.layouts.FreeGbaControls
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import com.swordfish.touchinput.radial.settings.TouchControllerID
@@ -103,6 +105,9 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
         val touchControllerSettings = touchControllerSettingsState.value
         val currentControllerConfig = controllerConfigState.value
+        val freeLayout = currentControllerConfig?.touchControllerID == TouchControllerID.GBA && touchControllerSettings?.freeLayout == true && touchControlsVisibleState.value
+        val showFreeEditor = remember { mutableStateOf(false) }
+        val screenAspect = maxWidth.value / maxHeight.value.coerceAtLeast(1f)
 
         val tiltConfiguration = viewModel.getTiltConfiguration().collectAsState(TiltConfiguration.Disabled)
         val tiltSimulatedStates = viewModel.getSimulatedTiltEvents().collectAsState(InputState())
@@ -163,7 +168,16 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 gameView.viewport = viewport
             }
 
-            ConstraintLayout(
+            if (freeLayout && touchControllerSettings != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(if (isLandscape) 1f else 0.56f)
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+                        .onGloballyPositioned { viewportPosition.value = it.boundsInRoot() },
+                )
+                CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
+                    FreeGbaControls(touchControllerSettings, isLandscape, Modifier.windowInsetsPadding(WindowInsets.displayCutout))
+                }
+            } else ConstraintLayout(
                 modifier = Modifier.fillMaxSize(),
                 constraintSet =
                     GameScreenLayout.buildConstraintSet(
@@ -221,6 +235,32 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             }
         }
 
+        if (currentControllerConfig != null && touchControllerSettings != null && touchControlsVisibleState.value) {
+            MenuEditTouchControls(
+                viewModel,
+                currentControllerConfig,
+                touchControllerSettings,
+                onOpenFreeEditor = {
+                    viewModel.showEditControls(false)
+                    viewModel.releaseGbaTouchControls()
+                    showFreeEditor.value = true
+                },
+            )
+        }
+
+        if (showFreeEditor.value && touchControllerSettings != null) {
+            FreeGbaLayoutEditor(
+                settings = touchControllerSettings,
+                landscape = isLandscape,
+                screenAspect = screenAspect,
+                onDismiss = { showFreeEditor.value = false },
+                onApply = {
+                    viewModel.updateTouchControllerSettings(it)
+                    showFreeEditor.value = false
+                },
+            )
+        }
+
         val isLoading =
             viewModel.loadingState
                 .collectAsState(true)
@@ -230,6 +270,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             GbaShortcutBar(
                 viewModel = viewModel,
                 showSaveShortcuts = touchControllerSettings?.showExtraButtons == true && touchControlsVisibleState.value,
+                onEditControls = { viewModel.showEditControls(true) },
                 modifier =
                     Modifier.align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
@@ -252,6 +293,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 private fun GbaShortcutBar(
     viewModel: BaseGameScreenViewModel,
     showSaveShortcuts: Boolean,
+    onEditControls: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -328,6 +370,10 @@ private fun GbaShortcutBar(
                         Text(stringResource(AppR.string.gba_toggle_fast_forward, currentSpeed))
                     }
                     GbaFastForwardPreference()
+                    TextButton(onClick = {
+                        showQuickSettings.value = false
+                        onEditControls()
+                    }) { Text(stringResource(AppR.string.game_menu_edit_touch_controls)) }
                     LemuroidSettingsSwitch(
                         title = { Text(stringResource(AppR.string.gba_hd_mode)) },
                         state = booleanPreferenceState(AppR.string.pref_key_hd_mode, false),
@@ -395,7 +441,6 @@ private fun GameScreenRunningCentralMenu(
             animationDurationMillis = MENU_LOADING_ANIMATION_MILLIS,
             icon = R.drawable.button_menu,
         )
-        MenuEditTouchControls(viewModel, controllerConfig, touchControllerSettings)
     }
 }
 
@@ -404,6 +449,7 @@ private fun MenuEditTouchControls(
     viewModel: BaseGameScreenViewModel,
     controllerConfig: ControllerConfig,
     touchControllerSettings: TouchControllerSettingsManager.Settings,
+    onOpenFreeEditor: () -> Unit,
 ) {
     val showEditControls = viewModel.isEditControlShown().collectAsState(false)
     if (!showEditControls.value) return
@@ -463,6 +509,9 @@ private fun MenuEditTouchControls(
                     },
                 )
                 if (controllerConfig.touchControllerID == TouchControllerID.GBA) {
+                    TextButton(onClick = onOpenFreeEditor) {
+                        Text(stringResource(AppR.string.gba_free_layout_edit))
+                    }
                     val perRom = viewModel.romTouchProfileEnabled.collectAsState(false).value
                     Row(
                         modifier = Modifier.fillMaxWidth(),

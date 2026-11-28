@@ -233,6 +233,8 @@ class BaseGameScreenViewModel(
         retroGameView.initialize(applicationContext, game, systemCoreConfig, gameLoader, requestLoadSave)
     }
 
+    fun releaseGbaTouchControls() = touchControls.releaseGbaTouchControls()
+
     fun showEditControls(show: Boolean) {
         touchControls.showEditControls(show)
     }

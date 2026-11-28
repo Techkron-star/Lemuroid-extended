@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_free_layout_edit">Distribución libre de botones</string>
+    <string name="gba_free_layout_hint">Arrastra un botón para moverlo; tócalo para cambiar su tamaño. Aplica para guardar.</string>
+    <string name="gba_free_button_size">Tamaño: %1$s</string>
+    <string name="gba_free_layout_reset">Restablecer</string>
+    <string name="gba_radial_layout">Radial</string>
+    <string name="gba_free_layout_apply">Aplicar</string>
+</resources>

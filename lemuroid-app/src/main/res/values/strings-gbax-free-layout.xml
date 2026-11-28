@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_free_layout_edit">Free button layout</string>
+    <string name="gba_free_layout_hint">Drag a button to move it; tap it to resize. Changes are saved only when you apply.</string>
+    <string name="gba_free_button_size">Size: %1$s</string>
+    <string name="gba_free_layout_reset">Reset</string>
+    <string name="gba_radial_layout">Radial</string>
+    <string name="gba_free_layout_apply">Apply</string>
+</resources>
