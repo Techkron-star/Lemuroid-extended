@@ -1,7 +1,7 @@
 name: NebulaGBA experimental Android
 on:
   push:
-    branches: ['feat/gbax-*']
+    branches: ['feat/gbax-*', 'fix/gbax-*']
   workflow_dispatch:
 permissions:
   contents: read
