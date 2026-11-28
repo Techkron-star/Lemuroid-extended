@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Height
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.RotateLeft
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -117,6 +116,9 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
         val touchControllerSettings = touchControllerSettingsState.value
         val currentControllerConfig = controllerConfigState.value
+        val isGba = currentControllerConfig?.touchControllerID == TouchControllerID.GBA
+        val viewportMode = viewModel.gbaViewportMode.collectAsState().value
+        val viewportScale = viewModel.gbaViewportScale.collectAsState().value
         val freeLayout = currentControllerConfig?.touchControllerID == TouchControllerID.GBA && touchControllerSettings?.freeLayout == true && touchControlsVisibleState.value
         val showFreeEditor = remember { mutableStateOf(false) }
         val screenAspect = maxWidth.value / maxHeight.value.coerceAtLeast(1f)
@@ -167,16 +169,31 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             val fullPos = fullScreenPosition.value
             val viewPos = viewportPosition.value
 
-            LaunchedEffect(fullPos, viewPos) {
+            LaunchedEffect(fullPos, viewPos, isGba, viewportMode, viewportScale) {
+                if (fullPos == null || viewPos == null || fullPos.width <= 0f || fullPos.height <= 0f ||
+                    viewPos.width <= 0f || viewPos.height <= 0f
+                ) return@LaunchedEffect
                 val gameView = viewModel.retroGameView.retroGameViewFlow()
-                if (fullPos == null || viewPos == null) return@LaunchedEffect
-                val viewport =
+                val viewport = if (isGba) {
+                    val bounds = if (viewportMode == "expanded") fullPos else viewPos
+                    val fitted = GbaViewport.fit(
+                        bounds.left, bounds.top, bounds.width, bounds.height,
+                        viewportScale, viewportMode == "integer",
+                    )
+                    RectF(
+                        (fitted.left - fullPos.left) / fullPos.width,
+                        (fitted.top - fullPos.top) / fullPos.height,
+                        (fitted.right - fullPos.left) / fullPos.width,
+                        (fitted.bottom - fullPos.top) / fullPos.height,
+                    )
+                } else {
                     RectF(
                         (viewPos.left - fullPos.left) / fullPos.width,
                         (viewPos.top - fullPos.top) / fullPos.height,
                         (viewPos.right - fullPos.left) / fullPos.width,
                         (viewPos.bottom - fullPos.top) / fullPos.height,
                     )
+                }
                 gameView.viewport = viewport
             }
 
@@ -318,7 +335,7 @@ private fun GbaShortcutBar(
         onDispose { viewModel.setFastForwardHeld(false) }
     }
     val showQuickSettings = remember { mutableStateOf(false) }
-    val confirmLoad = remember { mutableStateOf(false) }
+    val slotMode = remember { mutableStateOf<Boolean?>(null) }
 
     Row(
         modifier = modifier,
@@ -330,8 +347,8 @@ private fun GbaShortcutBar(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             ) {
-                TextButton(onClick = { scope.launch { viewModel.saveSlot(0) } }) {
-                    Text(stringResource(AppR.string.gba_save_slot_one))
+                TextButton(onClick = { slotMode.value = true }) {
+                    Text(stringResource(AppR.string.game_menu_save))
                 }
             }
         }
@@ -378,8 +395,8 @@ private fun GbaShortcutBar(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             ) {
-                TextButton(onClick = { confirmLoad.value = true }) {
-                    Text(stringResource(AppR.string.gba_load_slot_one))
+                TextButton(onClick = { slotMode.value = false }) {
+                    Text(stringResource(AppR.string.game_menu_load))
                 }
             }
         }
@@ -436,6 +453,13 @@ private fun GbaShortcutBar(
                         state = booleanPreferenceState(AppR.string.pref_key_hd_mode, false),
                     )
                     DisplayFilterPreference()
+                    GbaViewportPreferences()
+                    TextButton(onClick = { showQuickSettings.value = false; slotMode.value = true }) {
+                        Text(stringResource(AppR.string.game_menu_save))
+                    }
+                    TextButton(onClick = { showQuickSettings.value = false; slotMode.value = false }) {
+                        Text(stringResource(AppR.string.game_menu_load))
+                    }
                     TextButton(
                         modifier = Modifier.align(Alignment.End),
                         onClick = { showQuickSettings.value = false },
@@ -447,22 +471,15 @@ private fun GbaShortcutBar(
         }
     }
 
-    if (confirmLoad.value) {
-        AlertDialog(
-            onDismissRequest = { confirmLoad.value = false },
-            title = { Text(stringResource(AppR.string.gba_load_slot_one)) },
-            text = { Text(stringResource(AppR.string.gba_confirm_load)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmLoad.value = false
-                    scope.launch { viewModel.loadSlot(0) }
-                }) {
-                    Text(stringResource(AppR.string.gba_load_slot_one))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmLoad.value = false }) {
-                    Text(stringResource(android.R.string.cancel))
+    slotMode.value?.let { saving ->
+        GbaStateSlotsDialog(
+            viewModel = viewModel,
+            saving = saving,
+            onDismiss = { slotMode.value = null },
+            onSelect = { index ->
+                slotMode.value = null
+                scope.launch {
+                    if (saving) viewModel.saveSlot(index) else viewModel.loadSlot(index)
                 }
             },
         )

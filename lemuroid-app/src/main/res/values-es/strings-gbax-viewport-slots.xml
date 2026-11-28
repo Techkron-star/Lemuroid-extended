@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gba_viewport_mode">Escalado de pantalla (3:2)</string>
+    <string name="gba_viewport_fit">Ajustar al área de juego</string>
+    <string name="gba_viewport_integer">Píxeles enteros</string>
+    <string name="gba_viewport_expanded">Pantalla ampliada (puede superponer controles)</string>
+    <string name="gba_viewport_scale">Tamaño de pantalla</string>
+    <string name="gba_slots_error">No se pudieron leer las ranuras.</string>
+    <string name="gba_slot_empty">Vacía</string>
+    <string name="gba_slot_overwrite">¿Sobrescribir el estado existente?</string>
+    <string name="gba_slot_load_warning">¿Cargar este estado? Se perderá el progreso no guardado.</string>
+</resources>

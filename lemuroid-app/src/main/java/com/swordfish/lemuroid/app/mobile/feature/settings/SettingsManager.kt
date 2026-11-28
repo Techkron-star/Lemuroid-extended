@@ -27,6 +27,14 @@ class SettingsManager(private val context: Context, sharedPreferences: Lazy<Shar
             .asFlow()
             .map { it.toIntOrNull()?.takeIf { speed -> speed in 2..8 } ?: 3 }
 
+    fun observeGbaViewportMode() =
+        sharedPreferences.getString("gba_viewport_mode_v1", "fit").asFlow()
+            .map { it.takeIf { mode -> mode in listOf("fit", "integer", "expanded") } ?: "fit" }
+
+    fun observeGbaViewportScale() =
+        sharedPreferences.getString("gba_viewport_scale_v1", "100").asFlow()
+            .map { it.toIntOrNull()?.coerceIn(50, 100) ?: 100 }
+
     fun observeGbaTurboRate() =
         sharedPreferences.getString(
             CoreVariablesManager.computeSharedPreferenceKey("mgba_gbax_turbo_rate", SystemID.GBA.dbname),

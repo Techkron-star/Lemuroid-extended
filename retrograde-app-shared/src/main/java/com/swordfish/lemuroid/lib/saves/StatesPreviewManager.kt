@@ -21,8 +21,11 @@ class StatesPreviewManager(private val directoriesManager: DirectoriesManager) {
         withContext(Dispatchers.IO) {
             val screenshotName = getSlotScreenshotName(game, index)
             val file = getPreviewFile(screenshotName, coreID.coreName)
-            val bitmap = BitmapFactory.decodeFile(file.absolutePath)
-            ThumbnailUtils.extractThumbnail(bitmap, size, size)
+            // A state can exist without its optional preview (e.g. imported or interrupted saves).
+            val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return@withContext null
+            val result = ThumbnailUtils.extractThumbnail(bitmap, size, size)
+            if (result !== bitmap) bitmap.recycle()
+            result
         }
 
     suspend fun setPreviewForSlot(

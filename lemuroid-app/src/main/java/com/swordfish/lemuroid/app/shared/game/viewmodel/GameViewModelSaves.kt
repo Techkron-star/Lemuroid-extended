@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.shared.game.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
+import com.swordfish.lemuroid.app.shared.gamemenu.GameMenuHelper
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.common.graphics.GraphicsUtils
@@ -38,6 +40,16 @@ class GameViewModelSaves(
         val sram: ByteArray,
         val autoSave: SaveState?,
     )
+
+    data class SlotSummary(val index: Int, val exists: Boolean, val date: String, val preview: Bitmap?)
+
+    suspend fun getStateSlots(): List<SlotSummary> =
+        statesManager.getSavedSlotsInfo(game, systemCoreConfig.coreID).mapIndexed { index, info ->
+            SlotSummary(
+                index, info.exists, GameMenuHelper.getSaveStateDescription(info),
+                GameMenuHelper.getSaveStateBitmap(appContext, statesPreviewManager, info, game, systemCoreConfig.coreID, index),
+            )
+        }
 
     suspend fun saveSlot(index: Int) {
         getCurrentSaveState()?.let {
