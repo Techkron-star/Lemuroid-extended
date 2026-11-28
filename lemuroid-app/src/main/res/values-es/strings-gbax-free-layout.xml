@@ -6,4 +6,7 @@
     <string name="gba_free_layout_reset">Restablecer</string>
     <string name="gba_radial_layout">Radial</string>
     <string name="gba_free_layout_apply">Aplicar</string>
+    <string name="gba_free_button_opacity">Opacidad: %1$s</string>
+    <string name="gba_free_button_visible">Mostrar %1$s</string>
+    <string name="gba_free_button_reset">Restablecer botón</string>
 </resources>

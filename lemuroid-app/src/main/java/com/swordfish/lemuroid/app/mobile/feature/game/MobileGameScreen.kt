@@ -308,7 +308,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             GbaShortcutBar(
                 viewModel = viewModel,
                 showSaveShortcuts = touchControllerSettings?.showExtraButtons == true && touchControlsVisibleState.value,
-                onEditControls = { viewModel.showEditControls(true) },
+                onEditControls = {
+                    if (touchControllerSettings != null) {
+                        viewModel.showEditControls(false)
+                        viewModel.releaseGbaTouchControls()
+                        showFreeEditor.value = true
+                    } else viewModel.showEditControls(true)
+                },
                 onCapture = { viewModel.prepareScreenshot { screenshotLauncher.launch(it) } },
                 onExportSram = { viewModel.prepareSramExport { sramLauncher.launch(it) } },
                 showPerformance = showPerformance,
@@ -356,6 +362,7 @@ private fun GbaShortcutBar(
     val rewindAvailable = viewModel.rewindAvailable.collectAsState().value
     val nativeRewind = viewModel.nativeRewind.collectAsState().value
     val rewindCount = viewModel.rewindCount.collectAsState().value
+    val rewindDurations = viewModel.rewindDurations.collectAsState().value
     val rewindBudget = viewModel.rewindBudget.collectAsState().value
     val showSpeedButton = booleanPreferenceState("gba_show_fast_forward_button_v1", true)
     val holdSpeedButton = booleanPreferenceState("gba_hold_fast_forward_button_v1", false)
@@ -553,7 +560,7 @@ private fun GbaShortcutBar(
                     listOf(5, 10, 20).forEach { seconds ->
                         TextButton(
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = rewindAvailable && rewindBudget > 0 && currentSpeed == 1 && !exportBusy && (nativeRewind || rewindCount >= seconds),
+                            enabled = rewindAvailable && rewindBudget > 0 && currentSpeed == 1 && !exportBusy && (nativeRewind || seconds in rewindDurations),
                             onClick = { showRewind.value = false; viewModel.rewindStep(seconds) },
                         ) { Text(stringResource(AppR.string.gba_rewind_seconds, seconds)) }
                     }

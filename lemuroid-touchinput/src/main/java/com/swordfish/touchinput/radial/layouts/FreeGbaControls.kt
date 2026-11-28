@@ -44,10 +44,13 @@ fun PadKitScope.FreeGbaControls(
     BoxWithConstraints(modifier.fillMaxSize()) {
         for (button in FreeGbaButton.entries) {
             if (!button.visible(settings.showExtraButtons)) continue
-            val bounds = freeButtonBounds(button.placement(settings, landscape), maxWidth, maxHeight)
+            val placement = button.placement(settings, landscape)
+            if (placement.hidden) continue
+            val bounds = freeButtonBounds(placement, maxWidth, maxHeight)
+            val opacity = (placement.opacity ?: settings.opacity).takeIf { it.isFinite() } ?: 1f
             val controlModifier = Modifier.absoluteOffset(bounds.left, bounds.top)
                 .size(bounds.size)
-                .alpha(settings.opacity.coerceIn(0.15f, 1f))
+                .alpha(opacity.coerceIn(0.15f, 1f))
             if (button == FreeGbaButton.DPAD) {
                 LemuroidControlCross(
                     modifier = controlModifier,

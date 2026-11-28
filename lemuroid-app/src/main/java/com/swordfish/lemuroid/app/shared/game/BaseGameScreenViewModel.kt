@@ -170,6 +170,7 @@ class BaseGameScreenViewModel(
 
     private val rewind = RewindBuffer()
     val rewindCount = MutableStateFlow(0)
+    val rewindDurations = MutableStateFlow<Set<Int>>(emptySet())
     val rewindAvailable = MutableStateFlow(false)
     val rewindBudget = settingsManager.observeGbaRewindBudget().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
     private var rewindEligibility = false
@@ -189,6 +190,7 @@ class BaseGameScreenViewModel(
     fun clearRewind() {
         rewind.clear()
         rewindCount.value = 0
+        rewindDurations.value = emptySet()
         nativeRewindCommand("clear")
     }
 
@@ -244,6 +246,7 @@ class BaseGameScreenViewModel(
                 }
                 rewind.offer(state, budget * 1024L * 1024L, SystemClock.elapsedRealtime())
                 rewindCount.value = rewind.size
+                rewindDurations.value = rewind.availableDurations(SystemClock.elapsedRealtime())
             }
         } catch (e: CancellationException) {
             throw e
@@ -273,6 +276,7 @@ class BaseGameScreenViewModel(
             return
         }
         rewindCount.value = rewind.size
+        rewindDurations.value = rewind.availableDurations(SystemClock.elapsedRealtime())
         try {
             withLoading {
                 touchControls.releaseGbaTouchControls()

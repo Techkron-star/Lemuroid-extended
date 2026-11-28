@@ -7,6 +7,8 @@ data class FreeButtonPlacement(
     val x: Float,
     val y: Float,
     val size: Float,
+    val opacity: Float? = null,
+    val hidden: Boolean = false,
 )
 
 enum class FreeGbaButton(val label: String, val keyCode: Int?) {

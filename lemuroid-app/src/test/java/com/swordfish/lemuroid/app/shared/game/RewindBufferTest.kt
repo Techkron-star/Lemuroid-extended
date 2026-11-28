@@ -30,6 +30,16 @@ class RewindBufferTest {
         assertEquals(5, b.popSeconds(20000L, 10)?.first()?.toInt())
         assertNull(b.popSeconds(20000L, 20))
     }
+    @Test fun durationsRequireActualHistory() {
+        val b = RewindBuffer()
+        repeat(5) { b.offer(byteArrayOf(it.toByte()), 1000, it * 1000L) }
+        assertEquals(emptySet<Int>(), b.availableDurations(4000L))
+        assertNull(b.popSeconds(4000L, 5))
+        b.offer(byteArrayOf(5), 1000, 5000)
+        assertEquals(setOf(5), b.availableDurations(5000L))
+        assertEquals(0, b.popSeconds(5000L, 5)?.first()?.toInt())
+        assertEquals(emptySet<Int>(), b.availableDurations(5000L))
+    }
     @Test fun skipsRecentSnapshot() {
         val b = RewindBuffer()
         b.offer(byteArrayOf(1), 8, 1000)
