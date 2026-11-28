@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.GameMenuActivity
+import com.swordfish.lemuroid.app.mobile.feature.settings.general.GbaFastForwardPreference
 import com.swordfish.lemuroid.app.shared.coreoptions.CoreOptionsPreferenceHelper
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
@@ -23,6 +24,7 @@ import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
+import com.swordfish.lemuroid.lib.library.SystemID
 
 @Composable
 fun GameMenuCoreOptionsScreen(
@@ -39,6 +41,9 @@ fun GameMenuCoreOptionsScreen(
         }
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        if (gameMenuRequest.game.systemId == SystemID.GBA.dbname) {
+            GbaFastForwardPreference()
+        }
         CoreOptions(gameMenuRequest.game.systemId, allOptions, context)
         ControllersOptions(gameMenuRequest, maxOf(1, connectedGamePads), context)
     }

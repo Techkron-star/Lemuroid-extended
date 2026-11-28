@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pref_key_gba_fast_forward_speed" translatable="false">gba_fast_forward_speed</string>
+    <string name="gba_controls_title">GBA controls</string>
+    <string name="gba_fast_forward_speed">Fast-forward speed</string>
+    <string name="gba_extra_buttons">Extra GBA buttons</string>
+    <string name="gba_save_slot_one">Save 1</string>
+    <string name="gba_load_slot_one">Load 1</string>
+</resources>

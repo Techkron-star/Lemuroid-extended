@@ -23,6 +23,9 @@ import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -49,6 +53,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.swordfish.lemuroid.R as AppR
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
@@ -57,12 +62,14 @@ import com.swordfish.touchinput.controller.R
 import com.swordfish.touchinput.radial.LemuroidPadTheme
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
+import com.swordfish.touchinput.radial.settings.TouchControllerID
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import com.swordfish.touchinput.radial.ui.GlassSurface
 import com.swordfish.touchinput.radial.ui.LemuroidButtonPressFeedback
 import gg.padkit.PadKit
 import gg.padkit.config.HapticFeedbackType
 import gg.padkit.inputstate.InputState
+import kotlinx.coroutines.launch
 
 @Composable
 fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
@@ -211,12 +218,56 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 .collectAsState(true)
                 .value
 
+        if (!isLoading &&
+            currentControllerConfig?.touchControllerID == TouchControllerID.GBA &&
+            touchControllerSettings?.showExtraButtons == true &&
+            touchControlsVisibleState.value
+        ) {
+            GbaShortcutBar(
+                viewModel = viewModel,
+                modifier =
+                    Modifier.align(Alignment.TopCenter)
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+                        .padding(top = 4.dp),
+            )
+        }
+
         if (isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+@Composable
+private fun GbaShortcutBar(
+    viewModel: BaseGameScreenViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val configuredSpeed = viewModel.gbaFastForwardSpeed.collectAsState().value
+    val currentSpeed = viewModel.activeFastForwardSpeed.collectAsState().value
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { scope.launch { viewModel.saveSlot(0) } }) {
+                Text(stringResource(AppR.string.gba_save_slot_one))
+            }
+            TextButton(onClick = { viewModel.toggleFastForward() }) {
+                Text(
+                    text = if (currentSpeed > 1) "▶▶ $currentSpeed×" else "$configuredSpeed×",
+                    color = if (currentSpeed > 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            TextButton(onClick = { scope.launch { viewModel.loadSlot(0) } }) {
+                Text(stringResource(AppR.string.gba_load_slot_one))
             }
         }
     }
@@ -308,6 +359,23 @@ private fun MenuEditTouchControls(
                             )
                         },
                     )
+                }
+                if (controllerConfig.touchControllerID == TouchControllerID.GBA) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(stringResource(AppR.string.gba_extra_buttons))
+                        Switch(
+                            checked = touchControllerSettings.showExtraButtons,
+                            onCheckedChange = {
+                                viewModel.updateTouchControllerSettings(
+                                    touchControllerSettings.copy(showExtraButtons = it),
+                                )
+                            },
+                        )
+                    }
                 }
                 if (controllerConfig.allowTouchRotation) {
                     MenuEditTouchControlRow(Icons.Default.RotateLeft, "Rotate", 0f) {

@@ -576,6 +576,10 @@ data class GameSystem(
                             exposedSettings =
                                 listOf(
                                     ExposedSetting(
+                                        "mgba_gbax_turbo_rate",
+                                        R.string.setting_gbax_turbo_rate,
+                                    ),
+                                    ExposedSetting(
                                         "mgba_gbax_cpu",
                                         R.string.setting_gbax_cpu,
                                         arrayListOf(

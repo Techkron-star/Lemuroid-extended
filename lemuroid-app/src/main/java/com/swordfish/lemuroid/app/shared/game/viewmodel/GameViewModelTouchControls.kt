@@ -83,6 +83,7 @@ class GameViewModelTouchControls(
     }
 
     fun updateTouchControllerSettings(touchControllerSettings: TouchControllerSettingsManager.Settings) {
+        if (!touchControllerSettings.showExtraButtons) releaseGbaTurbo()
         scope.launch {
             touchControllerSettingsManager.storeSettings(
                 touchControlId.value,
@@ -102,6 +103,7 @@ class GameViewModelTouchControls(
     }
 
     fun updateScreenOrientation(orientation: TouchControllerSettingsManager.Orientation) {
+        if (screenOrientation.value != orientation) releaseGbaTurbo()
         screenOrientation.value = orientation
     }
 
@@ -166,6 +168,16 @@ class GameViewModelTouchControls(
 
     fun showEditControls(show: Boolean) {
         showEditControls.value = show
+    }
+
+    override fun onPause(owner: LifecycleOwner) {
+        releaseGbaTurbo()
+    }
+
+    private fun releaseGbaTurbo() {
+        if (touchControlId.value != TouchControllerID.GBA) return
+        retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_X)
+        retroGameView.retroGameView?.sendKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_Y)
     }
 
     private fun handleVirtualInputButton(event: InputEvent.Button) {
