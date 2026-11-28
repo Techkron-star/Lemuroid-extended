@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.game
 
 import android.graphics.RectF
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -119,6 +121,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         val isGba = currentControllerConfig?.touchControllerID == TouchControllerID.GBA
         val viewportMode = viewModel.gbaViewportMode.collectAsState().value
         val viewportScale = viewModel.gbaViewportScale.collectAsState().value
+        val showPerformance = booleanPreferenceState("gba_show_performance_v1", false)
+        val screenshotLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+            viewModel.finishFileExport(uri, screenshot = true)
+        }
+        val sramLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            viewModel.finishFileExport(uri, screenshot = false)
+        }
         val freeLayout = currentControllerConfig?.touchControllerID == TouchControllerID.GBA && touchControllerSettings?.freeLayout == true && touchControlsVisibleState.value
         val showFreeEditor = remember { mutableStateOf(false) }
         val screenAspect = maxWidth.value / maxHeight.value.coerceAtLeast(1f)
@@ -300,10 +309,22 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 viewModel = viewModel,
                 showSaveShortcuts = touchControllerSettings?.showExtraButtons == true && touchControlsVisibleState.value,
                 onEditControls = { viewModel.showEditControls(true) },
+                onCapture = { viewModel.prepareScreenshot { screenshotLauncher.launch(it) } },
+                onExportSram = { viewModel.prepareSramExport { sramLauncher.launch(it) } },
+                showPerformance = showPerformance,
                 modifier =
                     Modifier.align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
                         .padding(top = 4.dp),
+            )
+        }
+
+        if (isGba && !isLoading && showPerformance.value) {
+            GbaPerformanceOverlay(
+                viewModel,
+                Modifier.align(Alignment.TopStart)
+                    .windowInsetsPadding(WindowInsets.displayCutout)
+                    .padding(top = 54.dp, start = 6.dp),
             )
         }
 
@@ -323,11 +344,15 @@ private fun GbaShortcutBar(
     viewModel: BaseGameScreenViewModel,
     showSaveShortcuts: Boolean,
     onEditControls: () -> Unit,
+    onCapture: () -> Unit,
+    onExportSram: () -> Unit,
+    showPerformance: com.alorma.compose.settings.storage.base.SettingValueState<Boolean>,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val configuredSpeed = viewModel.gbaFastForwardSpeed.collectAsState().value
     val currentSpeed = viewModel.activeFastForwardSpeed.collectAsState().value
+    val exportBusy = viewModel.exportBusy.collectAsState().value
     val showSpeedButton = booleanPreferenceState("gba_show_fast_forward_button_v1", true)
     val holdSpeedButton = booleanPreferenceState("gba_hold_fast_forward_button_v1", false)
     val holdMode = holdSpeedButton.value
@@ -454,6 +479,19 @@ private fun GbaShortcutBar(
                     )
                     DisplayFilterPreference()
                     GbaViewportPreferences()
+                    LemuroidSettingsSwitch(
+                        title = { Text(stringResource(AppR.string.gba_show_performance)) },
+                        state = showPerformance,
+                    )
+                    TextButton(enabled = !exportBusy, onClick = {
+                        showQuickSettings.value = false
+                        onCapture()
+                    }) { Text(stringResource(AppR.string.gba_capture_png)) }
+                    TextButton(enabled = !exportBusy, onClick = {
+                        showQuickSettings.value = false
+                        onExportSram()
+                    }) { Text(stringResource(AppR.string.gba_export_sram)) }
+                    Text(stringResource(AppR.string.gba_export_sram_hint), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { showQuickSettings.value = false; slotMode.value = true }) {
                         Text(stringResource(AppR.string.game_menu_save))
                     }
