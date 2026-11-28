@@ -55,7 +55,11 @@ private fun CoreOptions(
     }
 
     for (coreOption in coreOptions) {
-        if (coreOption.getEntriesValues().toSet() == CoreOptionsPreferenceHelper.BOOLEAN_SET) {
+        val values = coreOption.getEntriesValues()
+        if (values.isEmpty()) continue
+        val entries = coreOption.getEntries(context)
+        if (entries.size != values.size) continue
+        if (values.toSet() == CoreOptionsPreferenceHelper.BOOLEAN_SET) {
             LemuroidSettingsSwitch(
                 state =
                     booleanPreferenceState(
@@ -67,12 +71,12 @@ private fun CoreOptions(
         } else {
             LemuroidSettingsList(
                 title = { Text(text = coreOption.getDisplayName(context)) },
-                items = coreOption.getEntries(context),
+                items = entries,
                 state =
                     indexPreferenceState(
                         CoreVariablesManager.computeSharedPreferenceKey(coreOption.getKey(), systemID),
-                        coreOption.getEntriesValues().first(),
-                        coreOption.getEntriesValues(),
+                        coreOption.getCurrentValue().takeIf { it in values } ?: values.first(),
+                        values,
                     ),
             )
         }

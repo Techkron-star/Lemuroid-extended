@@ -11,9 +11,16 @@ data class CoreOption(
 ) : Serializable {
     companion object {
         fun fromLibretroDroidVariable(variable: Variable): CoreOption {
-            val name = variable.description?.split(";")?.get(0)!!
-            val values = variable.description?.split(";")?.get(1)?.trim()?.split('|') ?: listOf()
-            val coreVariable = CoreVariable(variable.key!!, variable.value!!)
+            val key = requireNotNull(variable.key)
+            val description = variable.description.orEmpty()
+            val name = description.substringBefore(';').trim().ifEmpty { key }
+            val values =
+                description.substringAfter(';', "")
+                    .split('|')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+            val coreVariable = CoreVariable(key, variable.value.orEmpty())
             return CoreOption(coreVariable, name, values)
         }
     }

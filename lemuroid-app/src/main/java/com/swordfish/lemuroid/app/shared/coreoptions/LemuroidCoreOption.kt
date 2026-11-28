@@ -18,7 +18,7 @@ data class LemuroidCoreOption(
 
     fun getEntries(context: Context): List<String> {
         if (exposedSetting.values.isEmpty()) {
-            return coreOption.optionValues.map { it.capitalize() }
+            return getEntriesValues().map { it.replaceFirstChar { char -> char.uppercase() } }
         }
 
         return getCorrectExposedSettings().map { context.getString(it.titleId) }
@@ -26,7 +26,7 @@ data class LemuroidCoreOption(
 
     fun getEntriesValues(): List<String> {
         if (exposedSetting.values.isEmpty()) {
-            return coreOption.optionValues.map { it }
+            return coreOption.optionValues.filter { it.isNotBlank() }.distinct()
         }
 
         return getCorrectExposedSettings().map { it.key }
