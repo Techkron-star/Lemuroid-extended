@@ -156,6 +156,12 @@ class StorageAccessFrameworkProvider(private val context: Context) : StorageProv
         game: Game,
         originalDocument: DocumentFile,
     ): RomFiles {
+        if (game.systemId == com.swordfish.lemuroid.lib.library.SystemID.GBA.dbname && game.fileName.endsWith(".gba", ignoreCase = true)) {
+            val target = GameCacheUtils.getGbaZipCacheFile(SAF_CACHE_SUBFOLDER, context, game)
+            val input = context.contentResolver.openInputStream(originalDocument.uri) ?: error("Cannot open ZIP")
+            GbaZipArchive.extract(input, game.fileName, target)
+            return RomFiles.Standard(listOf(target))
+        }
         val cacheFile = GameCacheUtils.getCacheFileForGame(SAF_CACHE_SUBFOLDER, context, game)
         if (cacheFile.exists()) {
             return RomFiles.Standard(listOf(cacheFile))

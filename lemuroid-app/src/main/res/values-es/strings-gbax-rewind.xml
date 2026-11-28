@@ -8,7 +8,7 @@
     <string name="gba_rewind_native_hint">GBAX nativo: comparte páginas de RAM y descarta el historial al guardar. 8 MiB usa 16 MiB; no retrocede a través de guardados persistentes. El historial depende de la memoria y los guardados.</string>
     <string name="gba_rewind_choose">¿Cuánto tiempo deseas retroceder?</string>
     <string name="gba_rewind_seconds">%1$d segundos</string>
-    <string name="gba_rewind_history_hint">El núcleo rechaza saltos sin historial suficiente. Acumula historial a 1×.</string>
+    <string name="gba_rewind_history_hint">El núcleo rechaza saltos sin historial suficiente. El historial nativo usa tiempo emulado, incluso durante avance rápido.</string>
     <string name="gba_rewind_not_enough">Historial de retroceso insuficiente.</string>
     <string name="gba_rewind_cancel">Cancelar</string>
     <string name="gba_ff_mute">Silenciar</string>

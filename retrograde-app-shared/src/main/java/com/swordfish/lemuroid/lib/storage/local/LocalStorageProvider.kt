@@ -100,6 +100,11 @@ class LocalStorageProvider(
             return originalFile
         }
 
+        if (game.systemId == com.swordfish.lemuroid.lib.library.SystemID.GBA.dbname && game.fileName.endsWith(".gba", ignoreCase = true)) {
+            val target = GameCacheUtils.getGbaZipCacheFile(LOCAL_STORAGE_CACHE_SUBFOLDER, context, game)
+            GbaZipArchive.extract(originalFile.inputStream(), game.fileName, target)
+            return target
+        }
         val cacheFile = GameCacheUtils.getCacheFileForGame(LOCAL_STORAGE_CACHE_SUBFOLDER, context, game)
         if (cacheFile.exists()) {
             return cacheFile

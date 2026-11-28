@@ -27,7 +27,7 @@ jobs:
       - name: Checkout GBAX Libretro turbo source
         run: |
           git clone --no-checkout https://github.com/Techkron-star/mgba-android-extended.git "$RUNNER_TEMP/gbax"
-          git -C "$RUNNER_TEMP/gbax" checkout --detach 5523095b989719426400ea55af508fc9486b6645
+          git -C "$RUNNER_TEMP/gbax" checkout --detach cb32663034c1045008b22c63c3b853c0f1597010
       - name: Compile GBAX Libretro ARM64
         run: |
           cmake -S "$RUNNER_TEMP/gbax" -B "$RUNNER_TEMP/gbax-build" \
