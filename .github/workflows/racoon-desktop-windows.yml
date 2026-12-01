@@ -1,0 +1,84 @@
+name: Racoon GBA Desktop (Windows x64)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/racoon-desktop-windows.yml'
+  push:
+    branches:
+      - 'feat/racoon-desktop-rust'
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/racoon-desktop-windows.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Rust unit tests
+        run: cargo test --manifest-path desktop/Cargo.toml --target x86_64-pc-windows-msvc
+      - name: Build Rust frontend
+        run: cargo build --release --manifest-path desktop/Cargo.toml --target x86_64-pc-windows-msvc
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: >-
+            git
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-binutils
+      - name: Build pinned GBAX core DLL
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          git clone --no-checkout https://github.com/Techkron-star/mgba-android-extended.git gbax-core
+          git -C gbax-core checkout --detach cb32663034c1045008b22c63c3b853c0f1597010
+          cmake -S gbax-core -B gbax-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_LIBRETRO=ON \
+            -DBUILD_QT=OFF -DBUILD_SDL=OFF -DBUILD_SHARED=OFF -DBUILD_STATIC=OFF \
+            -DBUILD_GL=OFF -DBUILD_GLES2=OFF -DBUILD_GLES3=OFF \
+            -DBUILD_LTO=OFF -DENABLE_DEBUGGERS=OFF -DENABLE_SCRIPTING=OFF \
+            -DUSE_FFMPEG=OFF -DUSE_PNG=OFF -DUSE_ZLIB=OFF -DUSE_MINIZIP=OFF \
+            -DUSE_LIBZIP=OFF -DUSE_SQLITE3=OFF -DUSE_ELF=OFF -DUSE_LUA=OFF \
+            -DUSE_JSON_C=OFF -DUSE_FREETYPE=OFF -DUSE_LZMA=OFF -DUSE_DISCORD_RPC=OFF
+          cmake --build gbax-build --target mgba_libretro --parallel 2
+          mkdir -p desktop/dist
+          core="$(find gbax-build -name mgba_libretro.dll -print -quit)"
+          test -n "$core"
+          cp "$core" desktop/dist/
+          # Include transitive non-system MinGW runtime DLLs.
+          for pass in 1 2 3 4; do
+            for file in desktop/dist/*.dll; do
+              objdump -p "$file" | awk '/DLL Name:/ {print $3}' | while read -r name; do
+                if [[ -f "/mingw64/bin/$name" && ! -f "desktop/dist/$name" ]]; then
+                  cp "/mingw64/bin/$name" desktop/dist/
+                fi
+              done
+            done
+          done
+          cp desktop/target/x86_64-pc-windows-msvc/release/racoon-gba.exe desktop/dist/
+          cp desktop/README.md desktop/dist/README.md
+          for license in LICENSE LICENSE.txt COPYING; do
+            if [[ -f "$license" ]]; then cp "$license" desktop/dist/frontend-license.txt; break; fi
+          done
+          for license in LICENSE LICENSE.txt COPYING; do
+            if [[ -f "gbax-core/$license" ]]; then cp "gbax-core/$license" desktop/dist/core-license.txt; break; fi
+          done
+      - name: Verify DLL ABI on Windows
+        shell: pwsh
+        run: |
+          python -c "import os, ctypes; from pathlib import Path; p=Path('desktop/dist').resolve(); d=os.add_dll_directory(str(p)); c=ctypes.CDLL(str(p/'mgba_libretro.dll')); assert c.retro_api_version()==1; print('Libretro ABI OK')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Racoon-GBA-Windows-x64
+          path: desktop/dist/
+          if-no-files-found: error
