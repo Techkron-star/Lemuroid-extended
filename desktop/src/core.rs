@@ -21,7 +21,7 @@ struct Host{
 }
 thread_local!{static HOST:RefCell<Option<Host>>=const{RefCell::new(None)};}
 unsafe extern "C" fn environment(cmd:u32,data:*mut c_void)->bool{
-    if cmd==51 {return true} // input bitmask
+    if cmd==51 || cmd==(51|0x10000) {return true} // input bitmask
     if data.is_null(){return false}
     HOST.with(|cell|{
         let mut borrow=cell.borrow_mut();
