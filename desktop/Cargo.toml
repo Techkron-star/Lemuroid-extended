@@ -10,7 +10,7 @@ egui = { version = "0.31", features = ["serde"] }
 libloading = "0.8"
 rfd = "0.15"
 cpal = "0.15"
-gilrs = "0.11"
+gilrs = { version = "0.11", features = ["serde-serialize"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 zip = { version = "2.4", default-features = false, features = ["deflate"] }
